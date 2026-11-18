@@ -861,7 +861,7 @@ fn legacy_workspace_write_denies_delete_outside_writable_roots() {
     let moved_into_workspace = workspace.join("moved-in.txt");
     let git_head = git_dir.join("HEAD");
     fs::write(&workspace_file, "workspace").expect("seed workspace file");
-    fs::write(&outside_file, "outside").expect("seed outside file");
+    fs::write(&outside_file, "outside-readable").expect("seed outside file");
     fs::write(&outside_move_source, "move").expect("seed outside move source");
     fs::write(&git_head, "ref: refs/heads/main").expect("seed .git/HEAD");
 
@@ -871,6 +871,7 @@ fn legacy_workspace_write_denies_delete_outside_writable_roots() {
         concat!(
             "@echo off\r\n",
             "echo SCRIPT-RAN\r\n",
+            "type \"%OUTSIDE_FILE%\"\r\n",
             "del /f /q \"%WORKSPACE_FILE%\"\r\n",
             "del /f /q \"%OUTSIDE_FILE%\"\r\n",
             "rmdir \"%OUTSIDE_EMPTY_DIR%\"\r\n",
@@ -920,6 +921,7 @@ fn legacy_workspace_write_denies_delete_outside_writable_roots() {
         (
             result.exit_code,
             stdout.contains("SCRIPT-RAN"),
+            stdout.contains("outside-readable"),
             workspace_file.exists(),
             fs::read_to_string(&outside_file).ok(),
             outside_empty_dir.is_dir(),
@@ -930,8 +932,9 @@ fn legacy_workspace_write_denies_delete_outside_writable_roots() {
         (
             0,
             true,
+            true,
             false,
-            Some("outside".to_string()),
+            Some("outside-readable".to_string()),
             true,
             Some("move".to_string()),
             false,

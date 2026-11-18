@@ -470,6 +470,59 @@ unsafe fn create_token_with_caps_from(
     psid_capabilities: &[*mut c_void],
     extra_restricting_sids: &[*mut c_void],
 ) -> Result<HANDLE> {
+    create_token_with_caps_and_flags_from(
+        base_token,
+        psid_capabilities,
+        extra_restricting_sids,
+        DISABLE_MAX_PRIVILEGE | LUA_TOKEN | WRITE_RESTRICTED,
+    )
+}
+
+/// Well-known SIDs that broad ACLs (system folders, HKCU) grant read to. A
+/// fully restricted token keeps them as restricting SIDs so those grants count.
+const LEGACY_BROAD_RESTRICTING_SIDS: &[&str] = &[
+    "S-1-5-32-545", // BUILTIN\Users
+    "S-1-5-11",     // Authenticated Users
+    "S-1-5-12",     // RESTRICTED, which HKCU grants read
+];
+
+/// Create a fully restricted workspace-write token for the legacy backend.
+///
+/// The legacy backend runs as the signed-in user. With `WRITE_RESTRICTED`,
+/// restricting SIDs are checked only for the generic write rights, which do
+/// not include `DELETE` or `FILE_DELETE_CHILD`, so the user's own rights would
+/// allow deletes anywhere. Without it, every access, reads and deletes
+/// included, must also be granted to a root capability SID, the legacy read
+/// SID, the logon SID, Everyone or one of `LEGACY_BROAD_RESTRICTING_SIDS`.
+///
+/// # Safety
+/// Caller must close the returned token handle; base_token must be a valid primary token.
+pub unsafe fn create_legacy_workspace_write_token_from(
+    base_token: HANDLE,
+    psid_capabilities: &[*mut c_void],
+    psid_read: *mut c_void,
+) -> Result<HANDLE> {
+    let broad_sids = LEGACY_BROAD_RESTRICTING_SIDS
+        .iter()
+        .map(|sid| LocalSid::from_string(sid))
+        .collect::<Result<Vec<_>>>()?;
+    let mut extra_restricting_sids = Vec::with_capacity(broad_sids.len() + 1);
+    extra_restricting_sids.push(psid_read);
+    extra_restricting_sids.extend(broad_sids.iter().map(LocalSid::as_ptr));
+    create_token_with_caps_and_flags_from(
+        base_token,
+        psid_capabilities,
+        &extra_restricting_sids,
+        DISABLE_MAX_PRIVILEGE | LUA_TOKEN,
+    )
+}
+
+unsafe fn create_token_with_caps_and_flags_from(
+    base_token: HANDLE,
+    psid_capabilities: &[*mut c_void],
+    extra_restricting_sids: &[*mut c_void],
+    flags: u32,
+) -> Result<HANDLE> {
     if psid_capabilities.is_empty() {
         return Err(anyhow!("no capability SIDs provided"));
     }
@@ -497,7 +550,6 @@ unsafe fn create_token_with_caps_from(
     entries[logon_idx + 1].Attributes = 0;
 
     let mut new_token: HANDLE = std::ptr::null_mut();
-    let flags = DISABLE_MAX_PRIVILEGE | LUA_TOKEN | WRITE_RESTRICTED;
     let ok = CreateRestrictedToken(
         base_token,
         flags,

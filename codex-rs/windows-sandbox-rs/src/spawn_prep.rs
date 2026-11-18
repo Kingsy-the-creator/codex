@@ -2,8 +2,11 @@ use crate::acl::add_allow_ace;
 use crate::acl::add_deny_write_ace;
 use crate::acl::allow_null_device;
 use crate::acl::ensure_allow_write_aces;
+use crate::acl::grant_read_execute_aces;
+use crate::acl::path_mask_allows;
 use crate::allow::AllowDenyPaths;
 use crate::allow::compute_allow_paths_for_permissions;
+use crate::cap::LEGACY_READ_SID;
 use crate::cap::load_or_create_cap_sids;
 use crate::cap::workspace_write_cap_sid_for_root;
 use crate::cap::workspace_write_root_contains_path;
@@ -16,15 +19,20 @@ use crate::env::inherit_path_env;
 use crate::env::normalize_null_device_env;
 use crate::identity::SandboxCreds;
 use crate::identity::require_logon_sandbox_creds;
+use crate::logging::debug_log;
 use crate::logging::log_start;
 use crate::path_normalization::canonicalize_path;
 use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
 use crate::sandbox_utils::ensure_codex_home_exists;
 use crate::sandbox_utils::inject_git_safe_directory;
+use crate::setup::SandboxSetupRequest;
+use crate::setup::SetupRootOverrides;
+use crate::setup::SetupRuntime;
+use crate::setup::build_payload_roots;
 use crate::setup::effective_write_roots_for_permissions;
 use crate::token::LocalSid;
 use crate::token::create_readonly_token_with_cap;
-use crate::token::create_workspace_write_token_with_caps_from;
+use crate::token::create_legacy_workspace_write_token_from;
 use crate::token::get_current_token_for_restriction;
 use crate::token::get_logon_sid_bytes;
 use crate::workspace_acl::is_command_cwd_root;
@@ -40,6 +48,10 @@ use std::path::Path;
 use std::path::PathBuf;
 use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::Foundation::HANDLE;
+use windows_sys::Win32::Security::CONTAINER_INHERIT_ACE;
+use windows_sys::Win32::Security::OBJECT_INHERIT_ACE;
+use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_EXECUTE;
+use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_READ;
 
 pub(crate) struct SpawnContext {
     pub(crate) permissions: ResolvedWindowsSandboxPermissions,
@@ -162,7 +174,12 @@ pub(crate) fn prepare_legacy_session_security(
                 .iter()
                 .map(|root| root.sid.as_ptr())
                 .collect();
-            let h_token = create_workspace_write_token_with_caps_from(base, cap_ptrs.as_slice());
+            let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
+            let h_token = create_legacy_workspace_write_token_from(
+                base,
+                cap_ptrs.as_slice(),
+                read_sid.as_ptr(),
+            );
             CloseHandle(base);
             let h_token = h_token?;
             (h_token, None, None, write_root_sids)
@@ -264,6 +281,70 @@ pub(crate) fn allow_null_device_for_workspace_write(is_workspace_write: bool) {
     }
 }
 
+/// Grant the legacy read SID read and execute on the roots the elevated
+/// backend makes readable (platform folders, the user profile's top-level
+/// entries except credential stores, the cwd and configured readable roots).
+///
+/// The legacy workspace-write token is fully restricted, so it can read only
+/// what a restricting SID is granted. Roots that already grant read to Users,
+/// Authenticated Users or Everyone are left unchanged. The grants are
+/// inheritable and persist, like the elevated backend's read grants.
+fn grant_legacy_read_roots(
+    permissions: &ResolvedWindowsSandboxPermissions,
+    codex_home: &Path,
+    current_dir: &Path,
+    env_map: &HashMap<String, String>,
+    deny_read_paths: &[PathBuf],
+) -> Result<()> {
+    let request = SandboxSetupRequest {
+        permissions,
+        command_cwd: current_dir,
+        env_map,
+        codex_home,
+        proxy_enforced: false,
+    };
+    let overrides = SetupRootOverrides {
+        deny_read_paths: Some(deny_read_paths.to_vec()),
+        ..Default::default()
+    };
+    let (read_roots, _write_roots) =
+        build_payload_roots(&request, &overrides, SetupRuntime::Legacy);
+    let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
+    let broad_read_sids = ["S-1-5-32-545", "S-1-5-11", "S-1-1-0"]
+        .iter()
+        .map(|sid| LocalSid::from_string(sid))
+        .collect::<Result<Vec<_>>>()?;
+    let broad_read_ptrs: Vec<*mut c_void> =
+        broad_read_sids.iter().map(LocalSid::as_ptr).collect();
+    let log_dir = codex_home.join(".sandbox");
+    for root in read_roots {
+        if path_mask_allows(
+            &root,
+            &broad_read_ptrs,
+            FILE_GENERIC_READ | FILE_GENERIC_EXECUTE,
+            /*require_all_bits*/ true,
+        )
+        .unwrap_or(false)
+        {
+            continue;
+        }
+        let granted = unsafe {
+            grant_read_execute_aces(
+                &root,
+                &[read_sid.as_ptr()],
+                OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE,
+            )
+        };
+        if let Err(error) = granted {
+            debug_log(
+                &format!("legacy read grant failed for {}: {error:#}", root.display()),
+                Some(log_dir.as_path()),
+            );
+        }
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_legacy_session_acl_rules(
     permissions: &ResolvedWindowsSandboxPermissions,
@@ -302,6 +383,15 @@ pub(crate) fn apply_legacy_session_acl_rules(
             for root_sid in deny_root_capabilities_for_path(p, acl_sids.write_root_sids) {
                 let _ = add_deny_write_ace(p, root_sid.sid.as_ptr());
             }
+        }
+        if !acl_sids.write_root_sids.is_empty() {
+            grant_legacy_read_roots(
+                permissions,
+                codex_home,
+                current_dir,
+                env_map,
+                additional_deny_read_paths,
+            )?;
         }
         if !additional_deny_read_paths.is_empty() {
             if let Some(readonly_sid) = acl_sids.readonly_sid {
