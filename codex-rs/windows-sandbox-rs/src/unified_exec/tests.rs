@@ -843,6 +843,106 @@ fn legacy_workspace_write_delete_is_limited_to_writable_roots() {
 }
 
 #[test]
+fn legacy_workspace_write_denies_delete_outside_writable_roots() {
+    let _guard = legacy_process_test_guard();
+    // Keep writable roots out of USERPROFILE exclusions such as AppData.
+    let test_root = TempDir::new_in(sandbox_cwd()).expect("create legacy delete test root");
+    let codex_home = sandbox_home("legacy-delete-outside-roots");
+    let workspace = test_root.path().join("workspace");
+    let outside = test_root.path().join("outside");
+    let outside_empty_dir = outside.join("empty-dir");
+    let git_dir = workspace.join(".git");
+    for directory in [&workspace, &outside_empty_dir, &git_dir] {
+        fs::create_dir_all(directory).expect("create legacy delete test directory");
+    }
+    let workspace_file = workspace.join("workspace-delete.txt");
+    let outside_file = outside.join("outside-delete.txt");
+    let outside_move_source = outside.join("outside-move.txt");
+    let moved_into_workspace = workspace.join("moved-in.txt");
+    let git_head = git_dir.join("HEAD");
+    fs::write(&workspace_file, "workspace").expect("seed workspace file");
+    fs::write(&outside_file, "outside").expect("seed outside file");
+    fs::write(&outside_move_source, "move").expect("seed outside move source");
+    fs::write(&git_head, "ref: refs/heads/main").expect("seed .git/HEAD");
+
+    let script = workspace.join("delete-outside.cmd");
+    fs::write(
+        &script,
+        concat!(
+            "@echo off\r\n",
+            "echo SCRIPT-RAN\r\n",
+            "del /f /q \"%WORKSPACE_FILE%\"\r\n",
+            "del /f /q \"%OUTSIDE_FILE%\"\r\n",
+            "rmdir \"%OUTSIDE_EMPTY_DIR%\"\r\n",
+            "move /y \"%OUTSIDE_MOVE_SOURCE%\" \"%MOVED_INTO_WORKSPACE%\"\r\n",
+            "del /f /q \"%GIT_HEAD%\"\r\n",
+            "exit /b 0\r\n",
+        ),
+    )
+    .expect("write delete script");
+
+    // cmd.exe needs SystemRoot; an otherwise empty environment never runs the script.
+    let mut env_map = HashMap::from([
+        ("WORKSPACE_FILE", &workspace_file),
+        ("OUTSIDE_FILE", &outside_file),
+        ("OUTSIDE_EMPTY_DIR", &outside_empty_dir),
+        ("OUTSIDE_MOVE_SOURCE", &outside_move_source),
+        ("MOVED_INTO_WORKSPACE", &moved_into_workspace),
+        ("GIT_HEAD", &git_head),
+    ])
+    .into_iter()
+    .map(|(name, path)| (name.to_string(), path.to_string_lossy().into_owned()))
+    .collect::<HashMap<_, _>>();
+    if let Ok(system_root) = std::env::var("SystemRoot") {
+        env_map.insert("SystemRoot".to_string(), system_root);
+    }
+
+    let result = run_windows_sandbox_capture(
+        &PermissionProfile::workspace_write(),
+        workspace_roots_for(workspace.as_path()).as_slice(),
+        codex_home.path(),
+        vec![
+            "C:\\Windows\\System32\\cmd.exe".to_string(),
+            "/d".to_string(),
+            "/c".to_string(),
+            script.display().to_string(),
+        ],
+        workspace.as_path(),
+        env_map,
+        Some(30_000),
+        /*cancellation*/ None,
+    )
+    .expect("run legacy delete-outside capture");
+    let stdout = String::from_utf8_lossy(&result.stdout);
+    let stderr = String::from_utf8_lossy(&result.stderr);
+
+    assert_eq!(
+        (
+            result.exit_code,
+            stdout.contains("SCRIPT-RAN"),
+            workspace_file.exists(),
+            fs::read_to_string(&outside_file).ok(),
+            outside_empty_dir.is_dir(),
+            fs::read_to_string(&outside_move_source).ok(),
+            moved_into_workspace.exists(),
+            git_head.exists(),
+        ),
+        (
+            0,
+            true,
+            false,
+            Some("outside".to_string()),
+            true,
+            Some("move".to_string()),
+            false,
+            true,
+        ),
+        "stdout={stdout:?} stderr={stderr:?}\n{}",
+        sandbox_log(codex_home.path())
+    );
+}
+
+#[test]
 fn legacy_capture_cancellation_terminates_descendants_without_timeout() {
     let Some(pwsh) = pwsh_path() else {
         eprintln!("skipping cancellation regression test: PowerShell 7 is not installed");
