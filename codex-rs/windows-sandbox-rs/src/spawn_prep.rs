@@ -31,8 +31,7 @@ use crate::setup::SetupRuntime;
 use crate::setup::build_payload_roots;
 use crate::setup::effective_write_roots_for_permissions;
 use crate::token::LocalSid;
-use crate::token::create_readonly_token_with_cap;
-use crate::token::create_legacy_workspace_write_token_from;
+use crate::token::create_legacy_restricted_token_from;
 use crate::token::get_current_token_for_restriction;
 use crate::token::get_logon_sid_bytes;
 use crate::workspace_acl::is_command_cwd_root;
@@ -175,7 +174,7 @@ pub(crate) fn prepare_legacy_session_security(
                 .map(|root| root.sid.as_ptr())
                 .collect();
             let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
-            let h_token = create_legacy_workspace_write_token_from(
+            let h_token = create_legacy_restricted_token_from(
                 base,
                 cap_ptrs.as_slice(),
                 read_sid.as_ptr(),
@@ -185,7 +184,12 @@ pub(crate) fn prepare_legacy_session_security(
             (h_token, None, None, write_root_sids)
         } else {
             let psid = LocalSid::from_string(&caps.readonly)?;
-            let (h_token, _psid) = create_readonly_token_with_cap(psid.as_ptr())?;
+            let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
+            let base = get_current_token_for_restriction()?;
+            let h_token =
+                create_legacy_restricted_token_from(base, &[psid.as_ptr()], read_sid.as_ptr());
+            CloseHandle(base);
+            let h_token = h_token?;
             (h_token, Some(psid), Some(caps.readonly), Vec::new())
         }
     };
@@ -285,7 +289,7 @@ pub(crate) fn allow_null_device_for_workspace_write(is_workspace_write: bool) {
 /// backend makes readable (platform folders, the user profile's top-level
 /// entries except credential stores, the cwd and configured readable roots).
 ///
-/// The legacy workspace-write token is fully restricted, so it can read only
+/// The legacy tokens are fully restricted, so they can read only
 /// what a restricting SID is granted. Roots that already grant read to Users,
 /// Authenticated Users or Everyone are left unchanged. The grants are
 /// inheritable and persist, like the elevated backend's read grants.
@@ -384,15 +388,13 @@ pub(crate) fn apply_legacy_session_acl_rules(
                 let _ = add_deny_write_ace(p, root_sid.sid.as_ptr());
             }
         }
-        if !acl_sids.write_root_sids.is_empty() {
-            grant_legacy_read_roots(
-                permissions,
-                codex_home,
-                current_dir,
-                env_map,
-                additional_deny_read_paths,
-            )?;
-        }
+        grant_legacy_read_roots(
+            permissions,
+            codex_home,
+            current_dir,
+            env_map,
+            additional_deny_read_paths,
+        )?;
         if !additional_deny_read_paths.is_empty() {
             if let Some(readonly_sid) = acl_sids.readonly_sid {
                 let Some(readonly_sid_str) = acl_sids.readonly_sid_str else {

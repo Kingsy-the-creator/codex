@@ -368,17 +368,6 @@ unsafe fn enable_single_privilege(h_token: HANDLE, name: &str) -> Result<()> {
 }
 
 /// # Safety
-/// Caller must close the returned token handle.
-pub unsafe fn create_readonly_token_with_cap(
-    psid_capability: *mut c_void,
-) -> Result<(HANDLE, *mut c_void)> {
-    let base = get_current_token_for_restriction()?;
-    let res = create_readonly_token_with_cap_from(base, psid_capability);
-    CloseHandle(base);
-    res
-}
-
-/// # Safety
 /// Caller must close the returned token handle; base_token must be a valid primary token.
 /// # Safety
 /// Caller must close the returned token handle; base_token must be a valid primary token.
@@ -486,18 +475,18 @@ const LEGACY_BROAD_RESTRICTING_SIDS: &[&str] = &[
     "S-1-5-12",     // RESTRICTED, which HKCU grants read
 ];
 
-/// Create a fully restricted workspace-write token for the legacy backend.
+/// Create a fully restricted token for the legacy backend (workspace-write and read-only).
 ///
 /// The legacy backend runs as the signed-in user. With `WRITE_RESTRICTED`,
 /// restricting SIDs are checked only for the generic write rights, which do
 /// not include `DELETE` or `FILE_DELETE_CHILD`, so the user's own rights would
 /// allow deletes anywhere. Without it, every access, reads and deletes
-/// included, must also be granted to a root capability SID, the legacy read
+/// included, must also be granted to a capability SID, the legacy read
 /// SID, the logon SID, Everyone or one of `LEGACY_BROAD_RESTRICTING_SIDS`.
 ///
 /// # Safety
 /// Caller must close the returned token handle; base_token must be a valid primary token.
-pub unsafe fn create_legacy_workspace_write_token_from(
+pub unsafe fn create_legacy_restricted_token_from(
     base_token: HANDLE,
     psid_capabilities: &[*mut c_void],
     psid_read: *mut c_void,
