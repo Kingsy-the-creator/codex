@@ -524,54 +524,6 @@ unsafe fn create_token_with_caps_from(
     Ok(new_token)
 }
 
-/// Mandatory integrity level of legacy sandbox tokens: just below Medium
-/// (0x2000) and above Low (0x1000).
-///
-/// `WRITE_RESTRICTED` makes the restricting SIDs count only for the file
-/// generic-write rights, which exclude `DELETE` and `FILE_DELETE_CHILD`. A
-/// legacy token runs as the signed-in user, so without a lower integrity level
-/// it can delete or move away anything that user can, outside every writable
-/// root. Below Medium, no-write-up denies those rights on unlabelled (Medium)
-/// objects, and writable roots are labelled down to this level. Staying above
-/// Low keeps Low-integrity processes out of those roots.
-pub(crate) const LEGACY_SANDBOX_INTEGRITY_RID: u32 = 0x1F00;
-
-/// Medium mandatory integrity level, the implicit level of unlabelled objects.
-pub(crate) const MEDIUM_INTEGRITY_RID: u32 = 0x2000;
-
-/// Lowers the token's mandatory integrity level to `integrity_rid`.
-///
-/// # Safety
-/// `h_token` must be a valid token handle opened with `TOKEN_ADJUST_DEFAULT`.
-pub(crate) unsafe fn set_token_integrity_level(h_token: HANDLE, integrity_rid: u32) -> Result<()> {
-    use windows_sys::Win32::Security::GetLengthSid;
-    use windows_sys::Win32::Security::TOKEN_MANDATORY_LABEL;
-    use windows_sys::Win32::Security::TokenIntegrityLevel;
-    use windows_sys::Win32::System::SystemServices::SE_GROUP_INTEGRITY;
-
-    let label = LocalSid::from_string(&format!("S-1-16-{integrity_rid}"))?;
-    let mut info = TOKEN_MANDATORY_LABEL {
-        Label: SID_AND_ATTRIBUTES {
-            Sid: label.as_ptr(),
-            Attributes: SE_GROUP_INTEGRITY as u32,
-        },
-    };
-    let size = std::mem::size_of::<TOKEN_MANDATORY_LABEL>() as u32 + GetLengthSid(label.as_ptr());
-    if SetTokenInformation(
-        h_token,
-        TokenIntegrityLevel,
-        &mut info as *mut _ as *mut c_void,
-        size,
-    ) == 0
-    {
-        return Err(anyhow!(
-            "SetTokenInformation(TokenIntegrityLevel) failed: {}",
-            GetLastError()
-        ));
-    }
-    Ok(())
-}
-
 #[cfg(test)]
 #[path = "token_tests.rs"]
 mod tests;
