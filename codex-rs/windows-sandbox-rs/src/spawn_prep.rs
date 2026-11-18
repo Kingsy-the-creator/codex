@@ -2,6 +2,7 @@ use crate::acl::add_allow_ace;
 use crate::acl::add_deny_write_ace;
 use crate::acl::allow_null_device;
 use crate::acl::ensure_allow_write_aces;
+use crate::acl::ensure_inheritable_mandatory_label;
 use crate::allow::AllowDenyPaths;
 use crate::allow::compute_allow_paths_for_permissions;
 use crate::cap::load_or_create_cap_sids;
@@ -22,11 +23,14 @@ use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
 use crate::sandbox_utils::ensure_codex_home_exists;
 use crate::sandbox_utils::inject_git_safe_directory;
 use crate::setup::effective_write_roots_for_permissions;
+use crate::token::LEGACY_SANDBOX_INTEGRITY_RID;
 use crate::token::LocalSid;
+use crate::token::MEDIUM_INTEGRITY_RID;
 use crate::token::create_readonly_token_with_cap;
 use crate::token::create_workspace_write_token_with_caps_from;
 use crate::token::get_current_token_for_restriction;
 use crate::token::get_logon_sid_bytes;
+use crate::token::set_token_integrity_level;
 use crate::workspace_acl::is_command_cwd_root;
 use crate::workspace_acl::protect_workspace_agents_dir;
 use crate::workspace_acl::protect_workspace_codex_dir;
@@ -172,6 +176,14 @@ pub(crate) fn prepare_legacy_session_security(
             (h_token, Some(psid), Some(caps.readonly), Vec::new())
         }
     };
+    // WRITE_RESTRICTED leaves DELETE to the user's own rights; the integrity
+    // level is what denies it outside the labelled writable roots.
+    if let Err(error) =
+        unsafe { set_token_integrity_level(h_token, LEGACY_SANDBOX_INTEGRITY_RID) }
+    {
+        unsafe { CloseHandle(h_token) };
+        return Err(error);
+    }
 
     Ok(LegacySessionSecurity {
         h_token,
@@ -298,10 +310,17 @@ pub(crate) fn apply_legacy_session_acl_rules(
                 let _ = ensure_allow_write_aces(p, &[root_sid.sid.as_ptr()]);
             }
         }
+        // The token's integrity level denies writes and deletes on anything not
+        // labelled down to it, so label the roots that get a write ACE above.
+        for p in &allow {
+            let _ = ensure_inheritable_mandatory_label(p, LEGACY_SANDBOX_INTEGRITY_RID);
+        }
         for p in &deny {
             for root_sid in deny_root_capabilities_for_path(p, acl_sids.write_root_sids) {
                 let _ = add_deny_write_ace(p, root_sid.sid.as_ptr());
             }
+            // Carve-outs inside a labelled root inherit its label; restore Medium.
+            let _ = ensure_inheritable_mandatory_label(p, MEDIUM_INTEGRITY_RID);
         }
         if !additional_deny_read_paths.is_empty() {
             if let Some(readonly_sid) = acl_sids.readonly_sid {

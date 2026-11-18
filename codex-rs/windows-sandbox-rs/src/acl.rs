@@ -1158,5 +1158,128 @@ pub unsafe fn allow_null_device(psid: *mut c_void) {
     }
     CloseHandle(h);
 }
+const SYSTEM_MANDATORY_LABEL_ACE_TYPE: u8 = 0x11;
+
+/// Ensures `path` carries an inheritable no-write-up mandatory label at
+/// `integrity_rid`, explicit or inherited. Returns true if the label was set.
+///
+/// The check keeps repeat sessions from walking large roots such as TEMP again.
+pub fn ensure_inheritable_mandatory_label(path: &Path, integrity_rid: u32) -> Result<bool> {
+    if path_has_inheritable_mandatory_label(path, integrity_rid)? {
+        return Ok(false);
+    }
+    set_inheritable_mandatory_label(path, integrity_rid)?;
+    Ok(true)
+}
+
+fn path_has_inheritable_mandatory_label(path: &Path, integrity_rid: u32) -> Result<bool> {
+    use windows_sys::Win32::Security::LABEL_SECURITY_INFORMATION;
+    use windows_sys::Win32::Security::SYSTEM_MANDATORY_LABEL_ACE;
+    use windows_sys::Win32::System::SystemServices::SYSTEM_MANDATORY_LABEL_NO_WRITE_UP;
+
+    let label = crate::token::LocalSid::from_string(&format!("S-1-16-{integrity_rid}"))?;
+    let mut p_sd: *mut c_void = std::ptr::null_mut();
+    let mut p_sacl: *mut ACL = std::ptr::null_mut();
+    unsafe {
+        let code = GetNamedSecurityInfoW(
+            to_wide(path).as_ptr(),
+            1, // SE_FILE_OBJECT
+            LABEL_SECURITY_INFORMATION,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            &mut p_sacl,
+            &mut p_sd,
+        );
+        let result = acl_api_result(path, "GetNamedSecurityInfoW(label)", code).map(|()| {
+            let mut info: ACL_SIZE_INFORMATION = std::mem::zeroed();
+            if p_sacl.is_null()
+                || GetAclInformation(
+                    p_sacl,
+                    &mut info as *mut _ as *mut c_void,
+                    std::mem::size_of::<ACL_SIZE_INFORMATION>() as u32,
+                    AclSizeInformation,
+                ) == 0
+            {
+                return false;
+            }
+            (0..info.AceCount).any(|index| {
+                let mut p_ace: *mut c_void = std::ptr::null_mut();
+                if GetAce(p_sacl, index, &mut p_ace) == 0 {
+                    return false;
+                }
+                let ace = &*(p_ace as *const SYSTEM_MANDATORY_LABEL_ACE);
+                let inherit = (OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE) as u8;
+                ace.Header.AceType == SYSTEM_MANDATORY_LABEL_ACE_TYPE
+                    && (ace.Header.AceFlags & INHERIT_ONLY_ACE) == 0
+                    && (ace.Header.AceFlags & inherit) == inherit
+                    && (ace.Mask & SYSTEM_MANDATORY_LABEL_NO_WRITE_UP) != 0
+                    && EqualSid(std::ptr::addr_of!(ace.SidStart) as *mut c_void, label.as_ptr())
+                        != 0
+            })
+        });
+        if !p_sd.is_null() {
+            LocalFree(p_sd as HLOCAL);
+        }
+        result
+    }
+}
+
+/// Sets an inheritable no-write-up mandatory label at `integrity_rid` on `path`,
+/// replacing any existing label. Windows propagates the inheritable label to
+/// existing descendants.
+///
+/// Lowering a label below the caller's own integrity level needs only
+/// `WRITE_OWNER` on the object, which the owner of a user directory holds.
+pub fn set_inheritable_mandatory_label(path: &Path, integrity_rid: u32) -> Result<()> {
+    use windows_sys::Win32::Security::ACL_REVISION;
+    use windows_sys::Win32::Security::AddMandatoryAce;
+    use windows_sys::Win32::Security::GetLengthSid;
+    use windows_sys::Win32::Security::InitializeAcl;
+    use windows_sys::Win32::Security::LABEL_SECURITY_INFORMATION;
+    use windows_sys::Win32::Security::SYSTEM_MANDATORY_LABEL_ACE;
+    use windows_sys::Win32::System::SystemServices::SYSTEM_MANDATORY_LABEL_NO_WRITE_UP;
+
+    let label = crate::token::LocalSid::from_string(&format!("S-1-16-{integrity_rid}"))?;
+    unsafe {
+        let sid_len = GetLengthSid(label.as_ptr());
+        let acl_len = (std::mem::size_of::<ACL>()
+            + std::mem::size_of::<SYSTEM_MANDATORY_LABEL_ACE>()
+            - std::mem::size_of::<u32>()
+            + sid_len as usize
+            + 3)
+            & !3;
+        // u32 storage keeps the ACL DWORD-aligned.
+        let mut buffer = vec![0u32; acl_len / 4];
+        let acl = buffer.as_mut_ptr().cast::<ACL>();
+        ensure!(
+            InitializeAcl(acl, acl_len as u32, ACL_REVISION) != 0,
+            "InitializeAcl failed: {}",
+            std::io::Error::last_os_error()
+        );
+        ensure!(
+            AddMandatoryAce(
+                acl,
+                ACL_REVISION,
+                (OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE) as _,
+                SYSTEM_MANDATORY_LABEL_NO_WRITE_UP,
+                label.as_ptr(),
+            ) != 0,
+            "AddMandatoryAce failed: {}",
+            std::io::Error::last_os_error()
+        );
+        let code = SetNamedSecurityInfoW(
+            to_wide(path).as_ptr() as *mut u16,
+            1, // SE_FILE_OBJECT
+            LABEL_SECURITY_INFORMATION,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            acl,
+        );
+        acl_api_result(path, "SetNamedSecurityInfoW(label)", code)
+    }
+}
+
 const CONTAINER_INHERIT_ACE: u32 = 0x2;
 const OBJECT_INHERIT_ACE: u32 = 0x1;

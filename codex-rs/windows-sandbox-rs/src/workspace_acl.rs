@@ -1,5 +1,7 @@
 use crate::acl::add_deny_write_ace;
+use crate::acl::ensure_inheritable_mandatory_label;
 use crate::path_normalization::canonicalize_path;
+use crate::token::MEDIUM_INTEGRITY_RID;
 use anyhow::Result;
 use std::ffi::c_void;
 use std::path::Path;
@@ -23,7 +25,11 @@ pub unsafe fn protect_workspace_agents_dir(cwd: &Path, psid: *mut c_void) -> Res
 unsafe fn protect_workspace_subdir(cwd: &Path, psid: *mut c_void, subdir: &str) -> Result<bool> {
     let path = cwd.join(subdir);
     if path.is_dir() {
-        add_deny_write_ace(&path, psid)
+        let added = add_deny_write_ace(&path, psid)?;
+        // The legacy token's integrity level denies deletes only on Medium
+        // objects; this subdirectory would otherwise inherit the root's label.
+        ensure_inheritable_mandatory_label(&path, MEDIUM_INTEGRITY_RID)?;
+        Ok(added)
     } else {
         Ok(false)
     }
