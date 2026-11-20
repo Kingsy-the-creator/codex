@@ -467,17 +467,19 @@ unsafe fn create_token_with_caps_from(
     )
 }
 
-/// Well-known SIDs that broad ACLs (system folders, HKCU) grant read to. A
-/// fully restricted token keeps them as restricting SIDs so those grants count.
+/// Well-known SIDs that broad ACLs (system folders, HKLM, HKCU) grant read to.
+/// A fully restricted token keeps them as restricting SIDs so those grants count.
 ///
-/// Users and Authenticated Users are deliberately absent: they hold write
-/// rights in many places (folders created under a drive root, for example),
-/// and a restricting SID contributes every right its ACEs grant, not just
-/// read. ALL APPLICATION PACKAGES is granted read and execute on the system
-/// folders and HKLM for app containers and rarely anything more.
+/// A restricting SID contributes every right its ACEs grant, not just read, so
+/// anything Users or Authenticated Users may modify or delete (for example
+/// folders created under a drive root, which inherit Authenticated Users:
+/// Modify) stays modifiable from the sandbox. Package SIDs such as ALL
+/// APPLICATION PACKAGES would avoid that, but `CreateRestrictedToken` rejects
+/// them as restricting SIDs with ERROR_INVALID_PARAMETER.
 pub(crate) const LEGACY_BROAD_RESTRICTING_SIDS: &[&str] = &[
-    "S-1-15-2-1", // ALL APPLICATION PACKAGES
-    "S-1-5-12",   // RESTRICTED, which HKCU grants read
+    "S-1-5-32-545", // Users
+    "S-1-5-11",     // Authenticated Users
+    "S-1-5-12",     // RESTRICTED, which HKCU grants read
 ];
 
 /// Create a fully restricted token for the legacy backend (workspace-write and read-only).
