@@ -67,6 +67,7 @@ use windows_sys::Win32::Storage::FileSystem::WRITE_OWNER;
 use windows_sys::Win32::System::SystemServices::MAXIMUM_ALLOWED;
 const SE_KERNEL_OBJECT: u32 = 6;
 const OBJECT_INHERIT_ACE_FLAG: u8 = 0x01;
+const CONTAINER_INHERIT_ACE_FLAG: u8 = 0x02;
 const INHERIT_ONLY_ACE: u8 = 0x08;
 const INHERITED_ACE: u8 = 0x10;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
@@ -153,6 +154,9 @@ enum AceScope {
     Effective,
     Explicit,
     EffectiveOrChildFile,
+    /// Effective on the object and inherited by both child files and child
+    /// directories.
+    EffectiveAndInheritedByChildren,
 }
 
 unsafe fn dacl_mask_allows_with_scope(
@@ -201,6 +205,12 @@ unsafe fn dacl_mask_allows_with_scope(
         if matches!(scope, AceScope::Explicit) && (hdr.AceFlags & INHERITED_ACE) != 0 {
             continue;
         }
+        let child_inheritance = OBJECT_INHERIT_ACE_FLAG | CONTAINER_INHERIT_ACE_FLAG;
+        if matches!(scope, AceScope::EffectiveAndInheritedByChildren)
+            && (hdr.AceFlags & child_inheritance) != child_inheritance
+        {
+            continue;
+        }
         let base = p_ace as usize;
         let sid_ptr =
             (base + std::mem::size_of::<ACE_HEADER>() + std::mem::size_of::<u32>()) as *mut c_void;
@@ -224,6 +234,37 @@ unsafe fn dacl_mask_allows_with_scope(
         }
     }
     false
+}
+
+/// Like `path_mask_allows` with all bits required, but on a directory the
+/// granting ACE must also be inherited by child files and child directories,
+/// so the grant covers the whole tree and not just the directory itself.
+pub fn path_mask_allows_for_tree(
+    path: &Path,
+    psids: &[*mut c_void],
+    desired_mask: u32,
+) -> Result<bool> {
+    let scope = if path.is_dir() {
+        AceScope::EffectiveAndInheritedByChildren
+    } else {
+        AceScope::Effective
+    };
+    path_mask_allows_with_scope(path, psids, desired_mask, /*require_all_bits*/ true, scope)
+}
+
+/// Whether the path has a null DACL. A null DACL grants every access to every
+/// caller; an empty DACL grants none. `SetEntriesInAclW` given a null DACL
+/// returns a list holding only the new entries, so writing that list would
+/// replace "everyone, everything" with those entries alone.
+pub fn path_has_null_dacl(path: &Path) -> Result<bool> {
+    unsafe {
+        let (p_dacl, sd) = fetch_dacl_handle(path)?;
+        let is_null = p_dacl.is_null();
+        if !sd.is_null() {
+            LocalFree(sd as HLOCAL);
+        }
+        Ok(is_null)
+    }
 }
 
 /// Path-based wrapper around the mask check (single DACL fetch).

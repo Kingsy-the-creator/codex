@@ -3,7 +3,8 @@ use crate::acl::add_deny_write_ace;
 use crate::acl::allow_null_device;
 use crate::acl::ensure_allow_write_aces;
 use crate::acl::grant_read_execute_aces;
-use crate::acl::path_mask_allows;
+use crate::acl::path_has_null_dacl;
+use crate::acl::path_mask_allows_for_tree;
 use crate::allow::AllowDenyPaths;
 use crate::allow::compute_allow_paths_for_permissions;
 use crate::cap::LEGACY_READ_SID;
@@ -31,6 +32,7 @@ use crate::setup::SetupRuntime;
 use crate::setup::build_payload_roots;
 use crate::setup::effective_write_roots_for_permissions;
 use crate::token::LocalSid;
+use crate::token::LEGACY_BROAD_RESTRICTING_SIDS;
 use crate::token::create_legacy_restricted_token_from;
 use crate::token::get_current_token_for_restriction;
 use crate::token::get_logon_sid_bytes;
@@ -290,8 +292,10 @@ pub(crate) fn allow_null_device_for_workspace_write(is_workspace_write: bool) {
 /// entries except credential stores, the cwd and configured readable roots).
 ///
 /// The legacy tokens are fully restricted, so they can read only
-/// what a restricting SID is granted. Roots that already grant read to Users,
-/// Authenticated Users or Everyone are left unchanged. The grants are
+/// what a restricting SID is granted. A root is left unchanged when it has a
+/// null DACL (which already grants everything to everyone, and which an
+/// added entry would replace), or when Everyone or a broad restricting SID
+/// already has read and execute that reaches the whole tree. The grants are
 /// inheritable and persist, like the elevated backend's read grants.
 fn grant_legacy_read_roots(
     permissions: &ResolvedWindowsSandboxPermissions,
@@ -314,22 +318,35 @@ fn grant_legacy_read_roots(
     let (read_roots, _write_roots) =
         build_payload_roots(&request, &overrides, SetupRuntime::Legacy);
     let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
-    let broad_read_sids = ["S-1-5-32-545", "S-1-5-11", "S-1-1-0"]
+    let broad_read_sids = LEGACY_BROAD_RESTRICTING_SIDS
         .iter()
+        .chain(std::iter::once(&"S-1-1-0")) // Everyone
         .map(|sid| LocalSid::from_string(sid))
         .collect::<Result<Vec<_>>>()?;
     let broad_read_ptrs: Vec<*mut c_void> =
         broad_read_sids.iter().map(LocalSid::as_ptr).collect();
     let log_dir = codex_home.join(".sandbox");
+    let log = |msg: String| debug_log(&msg, Some(log_dir.as_path()));
     for root in read_roots {
-        if path_mask_allows(
+        match path_has_null_dacl(&root) {
+            Ok(true) => {
+                log(format!("legacy read grant skipped (null DACL) for {}", root.display()));
+                continue;
+            }
+            Ok(false) => {}
+            Err(error) => {
+                log(format!("legacy read grant failed for {}: {error:#}", root.display()));
+                continue;
+            }
+        }
+        if path_mask_allows_for_tree(
             &root,
             &broad_read_ptrs,
             FILE_GENERIC_READ | FILE_GENERIC_EXECUTE,
-            /*require_all_bits*/ true,
         )
         .unwrap_or(false)
         {
+            log(format!("legacy read grant skipped (broad read) for {}", root.display()));
             continue;
         }
         let granted = unsafe {
@@ -339,11 +356,14 @@ fn grant_legacy_read_roots(
                 OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE,
             )
         };
-        if let Err(error) = granted {
-            debug_log(
-                &format!("legacy read grant failed for {}: {error:#}", root.display()),
-                Some(log_dir.as_path()),
-            );
+        match granted {
+            Ok(true) => log(format!("legacy read grant added for {}", root.display())),
+            // No change: the grant is already present, or a deny on the root
+            // made the helper preserve it rather than add an outranking allow.
+            Ok(false) => log(format!("legacy read grant unchanged for {}", root.display())),
+            Err(error) => {
+                log(format!("legacy read grant failed for {}: {error:#}", root.display()))
+            }
         }
     }
     Ok(())
