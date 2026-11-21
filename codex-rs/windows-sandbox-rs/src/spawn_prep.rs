@@ -400,6 +400,56 @@ fn grant_legacy_read_roots(
     Ok(())
 }
 
+/// Serialises the legacy ACL setup in this process, so concurrent launches do
+/// not propagate the same trees at once or start a command against a tree
+/// another launch is still granting. Launches from other processes are not
+/// serialised.
+static LEGACY_ACL_RULES_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The owned inputs of the legacy ACL setup, so an async spawn can run it on
+/// a blocking thread. It derives the same SIDs as
+/// `prepare_legacy_session_security` from the persisted capability SIDs.
+pub(crate) struct LegacyAclSetup {
+    pub(crate) permissions: ResolvedWindowsSandboxPermissions,
+    pub(crate) codex_home: PathBuf,
+    pub(crate) cwd: PathBuf,
+    pub(crate) current_dir: PathBuf,
+    pub(crate) env_map: HashMap<String, String>,
+    pub(crate) deny_write_paths: Vec<PathBuf>,
+    pub(crate) uses_write_capabilities: bool,
+    pub(crate) capability_roots: Vec<PathBuf>,
+}
+
+impl LegacyAclSetup {
+    pub(crate) fn run(self) -> Result<()> {
+        let (readonly_sid, readonly_sid_str, write_root_sids) = if self.uses_write_capabilities {
+            let write_root_sids =
+                root_capability_sids(&self.codex_home, &self.cwd, self.capability_roots)?;
+            if write_root_sids.is_empty() {
+                anyhow::bail!("workspace-write sandbox has no writable root capability SIDs");
+            }
+            (None, None, write_root_sids)
+        } else {
+            let caps = load_or_create_cap_sids(&self.codex_home)?;
+            let readonly_sid = LocalSid::from_string(&caps.readonly)?;
+            (Some(readonly_sid), Some(caps.readonly), Vec::new())
+        };
+        apply_legacy_session_acl_rules(
+            &self.permissions,
+            &self.codex_home,
+            &self.current_dir,
+            &self.env_map,
+            &[],
+            &self.deny_write_paths,
+            LegacyAclSids {
+                readonly_sid: readonly_sid.as_ref(),
+                readonly_sid_str: readonly_sid_str.as_deref(),
+                write_root_sids: &write_root_sids,
+            },
+        )
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_legacy_session_acl_rules(
     permissions: &ResolvedWindowsSandboxPermissions,
@@ -410,6 +460,11 @@ pub(crate) fn apply_legacy_session_acl_rules(
     additional_deny_write_paths: &[PathBuf],
     acl_sids: LegacyAclSids<'_>,
 ) -> Result<()> {
+    // A panic while holding the lock leaves no state to protect, so a
+    // poisoned lock is still usable.
+    let _guard = LEGACY_ACL_RULES_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let AllowDenyPaths { allow, mut deny } =
         compute_allow_paths_for_permissions(permissions, current_dir, env_map);
     unsafe {

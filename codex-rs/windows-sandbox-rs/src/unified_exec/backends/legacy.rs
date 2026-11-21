@@ -11,11 +11,10 @@ use crate::process::StdinMode;
 use crate::process::read_handle_loop;
 use crate::process::spawn_process_with_pipes;
 use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
-use crate::spawn_prep::LegacyAclSids;
+use crate::spawn_prep::LegacyAclSetup;
 use crate::spawn_prep::LegacySessionSecurity;
 use crate::spawn_prep::SpawnPrepOptions;
 use crate::spawn_prep::allow_null_device_for_workspace_write;
-use crate::spawn_prep::apply_legacy_session_acl_rules;
 use crate::spawn_prep::legacy_session_capability_roots;
 use crate::spawn_prep::prepare_legacy_session_security;
 use crate::spawn_prep::prepare_legacy_spawn_context;
@@ -373,6 +372,23 @@ pub(crate) async fn spawn_windows_sandbox_session_legacy(
         &env_map,
         codex_home,
     );
+    // The first grant on a large tree can take minutes, so it runs on a
+    // blocking thread rather than tying up an async worker. It runs before
+    // the token exists because the token's handles and SIDs are not Send.
+    let acl_setup = LegacyAclSetup {
+        permissions: common.permissions.clone(),
+        codex_home: codex_home.to_path_buf(),
+        cwd: cwd.to_path_buf(),
+        current_dir: common.current_dir.clone(),
+        env_map: env_map.clone(),
+        deny_write_paths: additional_deny_write_paths.clone(),
+        uses_write_capabilities: common.uses_write_capabilities,
+        capability_roots: capability_roots.clone(),
+    };
+    tokio::task::spawn_blocking(move || acl_setup.run())
+        .await
+        .map_err(|err| anyhow::anyhow!("legacy ACL setup task failed: {err}"))??;
+
     let security = prepare_legacy_session_security(
         common.uses_write_capabilities,
         codex_home,
@@ -380,20 +396,6 @@ pub(crate) async fn spawn_windows_sandbox_session_legacy(
         capability_roots,
     )?;
     allow_null_device_for_workspace_write(common.uses_write_capabilities);
-
-    apply_legacy_session_acl_rules(
-        &common.permissions,
-        codex_home,
-        &common.current_dir,
-        &env_map,
-        &[],
-        &additional_deny_write_paths,
-        LegacyAclSids {
-            readonly_sid: security.readonly_sid.as_ref(),
-            readonly_sid_str: security.readonly_sid_str.as_deref(),
-            write_root_sids: &security.write_root_sids,
-        },
-    )?;
 
     let (writer_tx, writer_rx) = mpsc::channel::<Vec<u8>>(128);
     let (stdout_tx, stdout_rx) = broadcast::channel::<Vec<u8>>(256);
