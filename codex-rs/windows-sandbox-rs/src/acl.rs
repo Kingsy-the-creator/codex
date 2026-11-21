@@ -70,6 +70,7 @@ use windows_sys::Win32::System::SystemServices::MAXIMUM_ALLOWED;
 const SE_KERNEL_OBJECT: u32 = 6;
 const OBJECT_INHERIT_ACE_FLAG: u8 = 0x01;
 const CONTAINER_INHERIT_ACE_FLAG: u8 = 0x02;
+const NO_PROPAGATE_INHERIT_ACE_FLAG: u8 = 0x04;
 const INHERIT_ONLY_ACE: u8 = 0x08;
 const INHERITED_ACE: u8 = 0x10;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
@@ -156,8 +157,8 @@ enum AceScope {
     Effective,
     Explicit,
     EffectiveOrChildFile,
-    /// Effective on the object and inherited by both child files and child
-    /// directories.
+    /// Effective on the object and inherited by child files and child
+    /// directories at every depth.
     EffectiveAndInheritedByChildren,
 }
 
@@ -207,9 +208,12 @@ unsafe fn dacl_mask_allows_with_scope(
         if matches!(scope, AceScope::Explicit) && (hdr.AceFlags & INHERITED_ACE) != 0 {
             continue;
         }
+        // NO_PROPAGATE_INHERIT stops the ACE at the immediate children, so it
+        // does not cover the tree below them.
         let child_inheritance = OBJECT_INHERIT_ACE_FLAG | CONTAINER_INHERIT_ACE_FLAG;
         if matches!(scope, AceScope::EffectiveAndInheritedByChildren)
-            && (hdr.AceFlags & child_inheritance) != child_inheritance
+            && ((hdr.AceFlags & child_inheritance) != child_inheritance
+                || (hdr.AceFlags & NO_PROPAGATE_INHERIT_ACE_FLAG) != 0)
         {
             continue;
         }

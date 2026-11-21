@@ -210,11 +210,18 @@ fn noninheriting_read_attributes_preserve_unprotected_child_dacl() {
 /// Gives `dir` an explicit inheritable deny for `sid_str` with `mask`, plus
 /// full access for Everyone, and propagates it to existing children.
 unsafe fn set_deny_and_everyone_dacl(dir: &Path, sid_str: &str, mask: u32) {
-    let sddl = format!("D:(D;OICI;0x{mask:x};;;{sid_str})(A;OICI;FA;;;WD)");
+    set_test_dacl(
+        dir,
+        &format!("D:(D;OICI;0x{mask:x};;;{sid_str})(A;OICI;FA;;;WD)"),
+    );
+}
+
+/// Sets `dir`'s explicit DACL from SDDL and propagates it to existing children.
+unsafe fn set_test_dacl(dir: &Path, sddl: &str) {
     let mut descriptor = std::ptr::null_mut();
     assert_ne!(
         ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            to_wide(&sddl).as_ptr(),
+            to_wide(sddl).as_ptr(),
             SDDL_REVISION_1,
             &mut descriptor,
             std::ptr::null_mut(),
@@ -325,5 +332,21 @@ fn deny_write_ace_keeps_an_existing_read_deny() {
         LocalFree(descriptor as HLOCAL);
         assert!(read_denied, "the read deny survives");
         assert!(write_denied, "the write deny is present");
+    }
+}
+
+#[test]
+fn tree_check_rejects_a_no_propagate_grant() {
+    let everyone = LocalSid::from_string("S-1-1-0").expect("Everyone SID");
+    for (sddl, covers_tree) in [
+        ("D:(A;OICI;FA;;;WD)", true),
+        ("D:(A;OICINP;FA;;;WD)", false),
+    ] {
+        let dir = tempfile::tempdir().expect("directory");
+        unsafe { set_test_dacl(dir.path(), sddl) };
+        let allowed =
+            super::path_mask_allows_for_tree(dir.path(), &[everyone.as_ptr()], FILE_GENERIC_READ)
+                .expect("tree check");
+        assert_eq!(allowed, covers_tree, "{sddl}");
     }
 }
