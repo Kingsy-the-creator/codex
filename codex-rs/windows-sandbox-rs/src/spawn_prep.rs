@@ -5,6 +5,7 @@ use crate::acl::ensure_allow_write_aces;
 use crate::acl::grant_read_execute_aces;
 use crate::acl::path_has_null_dacl;
 use crate::acl::path_mask_allows_for_tree;
+use crate::acl::repropagate_inheritable_aces;
 use crate::allow::AllowDenyPaths;
 use crate::allow::compute_allow_paths_for_permissions;
 use crate::cap::LEGACY_READ_SID;
@@ -354,6 +355,10 @@ fn grant_legacy_read_roots(
     // every legacy command. Helper directories under it are granted on their
     // own.
     let codex_home_canonical = canonicalize_path(codex_home);
+    // A root's grant counts as done only once its propagation has finished
+    // and been recorded here.
+    let completed_path = log_dir.join("legacy_read_grants_completed.txt");
+    let completed = load_completed_read_grants(&completed_path);
     for root in read_roots {
         if canonicalize_path(&root) == codex_home_canonical {
             log(format!("legacy read grant skipped (CODEX_HOME) for {}", root.display()));
@@ -387,17 +392,72 @@ fn grant_legacy_read_roots(
                 OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE,
             )
         };
+        let root_key = canonicalize_path(&root).to_string_lossy().into_owned();
         match granted {
-            Ok(true) => log(format!("legacy read grant added for {}", root.display())),
-            // No change: the grant is already present, or a deny on the root
-            // made the helper preserve it rather than add an outranking allow.
-            Ok(false) => log(format!("legacy read grant unchanged for {}", root.display())),
+            Ok(true) => {
+                log(format!("legacy read grant added for {}", root.display()));
+                record_completed_read_grant(&completed_path, &root_key, &log_failure);
+            }
+            Ok(false) if completed.contains(&root_key) => {
+                log(format!("legacy read grant unchanged for {}", root.display()));
+            }
+            // The grant is on the root but was never recorded as complete, so
+            // an earlier propagation may have been cut short (Codex killed, or
+            // a child failed) and left part of the tree without it.
+            Ok(false)
+                if path_mask_allows_for_tree(
+                    &root,
+                    &[read_sid.as_ptr()],
+                    FILE_GENERIC_READ | FILE_GENERIC_EXECUTE,
+                )
+                .unwrap_or(false) =>
+            {
+                match unsafe { repropagate_inheritable_aces(&root) } {
+                    Ok(()) => {
+                        log(format!("legacy read grant re-propagated for {}", root.display()));
+                        record_completed_read_grant(&completed_path, &root_key, &log_failure);
+                    }
+                    Err(error) => log_failure(format!(
+                        "legacy read grant re-propagation failed for {}: {error:#}",
+                        root.display()
+                    )),
+                }
+            }
+            // A deny on the root made the helper preserve it rather than add
+            // an outranking allow.
+            Ok(false) => log(format!(
+                "legacy read grant not added (deny on root) for {}",
+                root.display()
+            )),
             Err(error) => {
                 log_failure(format!("legacy read grant failed for {}: {error:#}", root.display()))
             }
         }
     }
     Ok(())
+}
+
+/// Roots whose legacy read grant finished propagating, one canonical path per
+/// line. A missing or unreadable record means none.
+fn load_completed_read_grants(path: &Path) -> std::collections::HashSet<String> {
+    std::fs::read_to_string(path)
+        .map(|text| text.lines().map(str::to_owned).collect())
+        .unwrap_or_default()
+}
+
+fn record_completed_read_grant(path: &Path, root_key: &str, log_failure: &dyn Fn(String)) {
+    use std::io::Write as _;
+    let result = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .and_then(|mut file| writeln!(file, "{root_key}"));
+    if let Err(error) = result {
+        log_failure(format!(
+            "legacy read grant record failed for {root_key} in {}: {error}",
+            path.display()
+        ));
+    }
 }
 
 /// Serialises the legacy ACL setup in this process, so concurrent launches do

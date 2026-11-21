@@ -643,6 +643,57 @@ pub fn path_write_aces_need_refresh(path: &Path, psids: &[*mut c_void]) -> Resul
     }
 }
 
+/// Write a directory's DACL back unchanged, so its inheritable ACEs are
+/// propagated again to every existing child. This repairs a tree whose
+/// earlier propagation was cut short. A null DACL is left alone.
+///
+/// # Safety
+/// `path` must refer to an existing file or directory.
+pub(crate) unsafe fn repropagate_inheritable_aces(path: &Path) -> Result<()> {
+    let handle = OpenOptions::new()
+        .access_mode(READ_CONTROL | WRITE_DAC)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)
+        .with_context(|| format!("open {} to re-propagate its ACL", path.display()))?;
+    let mut security_descriptor: *mut c_void = std::ptr::null_mut();
+    let mut acl: *mut ACL = std::ptr::null_mut();
+    let code = GetSecurityInfo(
+        handle.as_raw_handle() as HANDLE,
+        /*objecttype*/ 1,
+        DACL_SECURITY_INFORMATION,
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        &mut acl,
+        std::ptr::null_mut(),
+        &mut security_descriptor,
+    );
+    let result = if code != ERROR_SUCCESS {
+        Err(anyhow!("read ACL of {} to re-propagate: {code}", path.display()))
+    } else if acl.is_null() {
+        Ok(())
+    } else {
+        let code = SetSecurityInfo(
+            handle.as_raw_handle() as HANDLE,
+            1,
+            DACL_SECURITY_INFORMATION,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            acl,
+            std::ptr::null_mut(),
+        );
+        if code == ERROR_SUCCESS {
+            Ok(())
+        } else {
+            Err(anyhow!("re-propagate ACL of {}: {code}", path.display()))
+        }
+    };
+    if !security_descriptor.is_null() {
+        LocalFree(security_descriptor as HLOCAL);
+    }
+    result
+}
+
 unsafe fn ensure_allow_mask_aces_with_inheritance_impl(
     path: &Path,
     sids: &[*mut c_void],
