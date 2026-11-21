@@ -11,20 +11,31 @@ use std::fs::OpenOptions;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
 use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
+use windows_sys::Win32::Foundation::GENERIC_WRITE;
 use windows_sys::Win32::Foundation::HLOCAL;
 use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::ACL_SIZE_INFORMATION;
 use windows_sys::Win32::Security::AclSizeInformation;
 use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
 use windows_sys::Win32::Security::Authorization::SDDL_REVISION_1;
+use windows_sys::Win32::Security::Authorization::SetNamedSecurityInfoW;
 use windows_sys::Win32::Security::DACL_SECURITY_INFORMATION;
 use windows_sys::Win32::Security::GetAclInformation;
 use windows_sys::Win32::Security::GetSecurityDescriptorControl;
+use windows_sys::Win32::Security::GetSecurityDescriptorDacl;
 use windows_sys::Win32::Security::SE_DACL_PROTECTED;
 use windows_sys::Win32::Security::SetFileSecurityW;
 use windows_sys::Win32::Security::UNPROTECTED_DACL_SECURITY_INFORMATION;
+use windows_sys::Win32::Storage::FileSystem::DELETE;
+use windows_sys::Win32::Storage::FileSystem::FILE_APPEND_DATA;
+use windows_sys::Win32::Storage::FileSystem::FILE_DELETE_CHILD;
 use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
+use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_READ;
+use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_WRITE;
 use windows_sys::Win32::Storage::FileSystem::FILE_READ_ATTRIBUTES;
+use windows_sys::Win32::Storage::FileSystem::FILE_WRITE_ATTRIBUTES;
+use windows_sys::Win32::Storage::FileSystem::FILE_WRITE_DATA;
+use windows_sys::Win32::Storage::FileSystem::FILE_WRITE_EA;
 use windows_sys::Win32::Storage::FileSystem::READ_CONTROL;
 
 #[test]
@@ -194,4 +205,125 @@ fn noninheriting_read_attributes_preserve_unprotected_child_dacl() {
         .unwrap()
     });
     assert_eq!(acl_snapshot(&child), before);
+}
+
+/// Gives `dir` an explicit inheritable deny for `sid_str` with `mask`, plus
+/// full access for Everyone, and propagates it to existing children.
+unsafe fn set_deny_and_everyone_dacl(dir: &Path, sid_str: &str, mask: u32) {
+    let sddl = format!("D:(D;OICI;0x{mask:x};;;{sid_str})(A;OICI;FA;;;WD)");
+    let mut descriptor = std::ptr::null_mut();
+    assert_ne!(
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            to_wide(&sddl).as_ptr(),
+            SDDL_REVISION_1,
+            &mut descriptor,
+            std::ptr::null_mut(),
+        ),
+        0,
+        "parse {sddl}"
+    );
+    let mut present = 0;
+    let mut defaulted = 0;
+    let mut dacl = std::ptr::null_mut();
+    assert_ne!(
+        GetSecurityDescriptorDacl(descriptor, &mut present, &mut dacl, &mut defaulted),
+        0
+    );
+    let code = SetNamedSecurityInfoW(
+        to_wide(dir).as_ptr() as *mut u16,
+        1,
+        DACL_SECURITY_INFORMATION,
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        dacl,
+        std::ptr::null_mut(),
+    );
+    LocalFree(descriptor as HLOCAL);
+    assert_eq!(code, 0, "set test DACL on {}", dir.display());
+}
+
+/// Every deny-ACE mask for `psid` on `path`, with whether it was inherited.
+fn deny_masks_for_sid(path: &Path, psid: *mut c_void) -> Vec<(bool, u32)> {
+    unsafe {
+        let (dacl, descriptor) = fetch_dacl_handle(path).expect("read DACL");
+        let mut masks = Vec::new();
+        super::for_each_deny_ace_for_sid(dacl, psid, |hdr, mask| {
+            masks.push(((hdr.AceFlags & super::INHERITED_ACE) != 0, *mask));
+        });
+        LocalFree(descriptor as HLOCAL);
+        masks
+    }
+}
+
+#[test]
+fn deny_write_ace_does_not_block_reads() {
+    assert_eq!(super::DenyAceKind::Write.mask() & super::STALE_DENY_WRITE_BITS, 0);
+    assert_eq!(super::DenyAceKind::Write.mask() & FILE_GENERIC_READ, 0);
+}
+
+#[test]
+fn deny_write_ace_migrates_the_old_read_blocking_mask() {
+    let dir = tempfile::tempdir().expect("directory");
+    let child = dir.path().join("HEAD");
+    std::fs::write(&child, b"ref").expect("child file");
+    let sid_str = "S-1-5-21-10-20-30-42";
+    let sid = LocalSid::from_string(sid_str).expect("test SID");
+    let old_mask = FILE_GENERIC_WRITE
+        | FILE_WRITE_DATA
+        | FILE_APPEND_DATA
+        | FILE_WRITE_EA
+        | FILE_WRITE_ATTRIBUTES
+        | GENERIC_WRITE
+        | DELETE
+        | FILE_DELETE_CHILD;
+    unsafe { set_deny_and_everyone_dacl(dir.path(), sid_str, old_mask) };
+    assert!(
+        deny_masks_for_sid(&child, sid.as_ptr())
+            .iter()
+            .any(|(inherited, mask)| *inherited && (mask & READ_CONTROL) != 0),
+        "the child starts with an inherited read-blocking deny"
+    );
+
+    assert!(unsafe { super::add_deny_write_ace(dir.path(), sid.as_ptr()) }.expect("migrate"));
+
+    for path in [dir.path(), child.as_path()] {
+        let masks = deny_masks_for_sid(path, sid.as_ptr());
+        assert!(!masks.is_empty(), "{} keeps a deny", path.display());
+        for (_, mask) in &masks {
+            assert_eq!(
+                mask & super::STALE_DENY_WRITE_BITS,
+                0,
+                "{} deny mask 0x{mask:x} still blocks reads",
+                path.display()
+            );
+        }
+        let covered = unsafe {
+            let (dacl, descriptor) = fetch_dacl_handle(path).expect("read DACL");
+            let covered = super::dacl_has_write_deny_for_sid(dacl, sid.as_ptr());
+            LocalFree(descriptor as HLOCAL);
+            covered
+        };
+        assert!(covered, "{} still denies writes", path.display());
+    }
+    assert!(
+        !unsafe { super::add_deny_write_ace(dir.path(), sid.as_ptr()) }.expect("second call"),
+        "a migrated deny is already present"
+    );
+}
+
+#[test]
+fn deny_write_ace_keeps_an_existing_read_deny() {
+    let dir = tempfile::tempdir().expect("directory");
+    let sid = LocalSid::from_string("S-1-5-21-10-20-30-43").expect("test SID");
+    unsafe {
+        assert!(super::add_deny_read_ace(dir.path(), sid.as_ptr()).expect("deny read"));
+        assert!(super::add_deny_write_ace(dir.path(), sid.as_ptr()).expect("deny write"));
+        assert!(!super::add_deny_write_ace(dir.path(), sid.as_ptr()).expect("second call"));
+        let (dacl, descriptor) = fetch_dacl_handle(dir.path()).expect("read DACL");
+        let read_denied = super::dacl_has_read_deny_for_sid(dacl, sid.as_ptr());
+        let write_denied = super::dacl_has_write_deny_for_sid(dacl, sid.as_ptr());
+        LocalFree(descriptor as HLOCAL);
+        assert!(read_denied, "the read deny survives");
+        assert!(write_denied, "the write deny is present");
+    }
 }
