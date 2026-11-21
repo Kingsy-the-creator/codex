@@ -256,6 +256,24 @@ fn matching_root_capability<'a>(
         .max_by_key(|root_sid| workspace_write_root_specificity(&root_sid.root))
 }
 
+/// The write grants for one allowed path: the path itself with its most
+/// specific containing root's SID, or, when no root contains it, each root
+/// inside it with that root's own SID. The second case is the user profile
+/// root, which the effective write roots replace with its children.
+fn write_grants_for_allow_path<'a>(
+    path: &'a Path,
+    root_sids: &'a [RootCapabilitySid],
+) -> Vec<(&'a Path, &'a RootCapabilitySid)> {
+    if let Some(root_sid) = matching_root_capability(path, root_sids) {
+        return vec![(path, root_sid)];
+    }
+    root_sids
+        .iter()
+        .filter(|root_sid| workspace_write_root_contains_path(path, &root_sid.root))
+        .map(|root_sid| (root_sid.root.as_path(), root_sid))
+        .collect()
+}
+
 fn deny_root_capabilities_for_path<'a>(
     path: &Path,
     root_sids: &'a [RootCapabilitySid],
@@ -410,10 +428,10 @@ pub(crate) fn apply_legacy_session_acl_rules(
             }
         } else {
             for p in &allow {
-                let Some(root_sid) = matching_root_capability(p, acl_sids.write_root_sids) else {
-                    continue;
-                };
-                let _ = ensure_allow_write_aces(p, &[root_sid.sid.as_ptr()]);
+                for (target, root_sid) in write_grants_for_allow_path(p, acl_sids.write_root_sids)
+                {
+                    let _ = ensure_allow_write_aces(target, &[root_sid.sid.as_ptr()]);
+                }
             }
         }
         for p in &deny {
@@ -578,6 +596,7 @@ mod tests {
     use super::prepare_legacy_spawn_context;
     use super::prepare_spawn_context_common;
     use super::root_capability_sids;
+    use super::write_grants_for_allow_path;
     use crate::cap::load_or_create_cap_sids;
     use crate::cap::workspace_write_cap_sid_for_root;
     use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
@@ -800,6 +819,55 @@ mod tests {
 
         assert_eq!(deny_sid_strs, vec![workspace_sid, nested_sid]);
         assert!(!deny_sid_strs.contains(&unrelated_sid));
+    }
+
+    #[test]
+    fn legacy_write_grants_reach_roots_expanded_from_an_allowed_parent() {
+        let temp = TempDir::new().expect("tempdir");
+        let codex_home = temp.path().join("codex-home");
+        let profile = temp.path().join("profile");
+        let documents = profile.join("Documents");
+        let projects = profile.join("projects");
+        let nested = documents.join("notes");
+        std::fs::create_dir_all(&codex_home).expect("create codex home");
+        std::fs::create_dir_all(&nested).expect("create nested dir");
+        std::fs::create_dir_all(&projects).expect("create projects");
+
+        let root_sids = root_capability_sids(
+            &codex_home,
+            &profile,
+            vec![documents.clone(), projects.clone()],
+        )
+        .expect("root capabilities");
+        let sid_for = |root: &Path| {
+            root_sids
+                .iter()
+                .find(|root_sid| root_sid.root == root)
+                .expect("root sid")
+                .sid_str
+                .clone()
+        };
+
+        // The allowed path is the parent the roots were expanded from, so no
+        // root contains it: each root gets its own SID on itself.
+        let grants = write_grants_for_allow_path(&profile, &root_sids)
+            .into_iter()
+            .map(|(target, root_sid)| (target.to_path_buf(), root_sid.sid_str.clone()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            grants,
+            vec![
+                (documents.clone(), sid_for(&documents)),
+                (projects.clone(), sid_for(&projects)),
+            ]
+        );
+
+        // A path inside a root keeps the containing root's SID on itself.
+        let grants = write_grants_for_allow_path(&nested, &root_sids)
+            .into_iter()
+            .map(|(target, root_sid)| (target.to_path_buf(), root_sid.sid_str.clone()))
+            .collect::<Vec<_>>();
+        assert_eq!(grants, vec![(nested.clone(), sid_for(&documents))]);
     }
 
     #[test]
