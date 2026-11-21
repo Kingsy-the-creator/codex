@@ -21,6 +21,7 @@ use crate::env::normalize_null_device_env;
 use crate::identity::SandboxCreds;
 use crate::identity::require_logon_sandbox_creds;
 use crate::logging::debug_log;
+use crate::logging::log_note;
 use crate::logging::log_start;
 use crate::path_normalization::canonicalize_path;
 use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
@@ -28,8 +29,8 @@ use crate::sandbox_utils::ensure_codex_home_exists;
 use crate::sandbox_utils::inject_git_safe_directory;
 use crate::setup::SandboxSetupRequest;
 use crate::setup::SetupRootOverrides;
-use crate::setup::SetupRuntime;
 use crate::setup::build_payload_roots;
+use crate::setup::current_setup_runtime;
 use crate::setup::effective_write_roots_for_permissions;
 use crate::token::LocalSid;
 use crate::token::LEGACY_BROAD_RESTRICTING_SIDS;
@@ -316,7 +317,7 @@ fn grant_legacy_read_roots(
         ..Default::default()
     };
     let (read_roots, _write_roots) =
-        build_payload_roots(&request, &overrides, SetupRuntime::Legacy);
+        build_payload_roots(&request, &overrides, current_setup_runtime());
     let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
     let broad_read_sids = LEGACY_BROAD_RESTRICTING_SIDS
         .iter()
@@ -327,7 +328,19 @@ fn grant_legacy_read_roots(
         broad_read_sids.iter().map(LocalSid::as_ptr).collect();
     let log_dir = codex_home.join(".sandbox");
     let log = |msg: String| debug_log(&msg, Some(log_dir.as_path()));
+    // A failed grant leaves a whole tree unreadable to the fully restricted
+    // token, so failures go to the daily log, not only the debug log.
+    let log_failure = |msg: String| log_note(&msg, Some(log_dir.as_path()));
+    // CODEX_HOME holds credentials (auth.json) and the elevated backend's
+    // secrets. An inheritable read grant on it would make them readable to
+    // every legacy command. Helper directories under it are granted on their
+    // own.
+    let codex_home_canonical = canonicalize_path(codex_home);
     for root in read_roots {
+        if canonicalize_path(&root) == codex_home_canonical {
+            log(format!("legacy read grant skipped (CODEX_HOME) for {}", root.display()));
+            continue;
+        }
         match path_has_null_dacl(&root) {
             Ok(true) => {
                 log(format!("legacy read grant skipped (null DACL) for {}", root.display()));
@@ -335,7 +348,7 @@ fn grant_legacy_read_roots(
             }
             Ok(false) => {}
             Err(error) => {
-                log(format!("legacy read grant failed for {}: {error:#}", root.display()));
+                log_failure(format!("legacy read grant failed for {}: {error:#}", root.display()));
                 continue;
             }
         }
@@ -362,7 +375,7 @@ fn grant_legacy_read_roots(
             // made the helper preserve it rather than add an outranking allow.
             Ok(false) => log(format!("legacy read grant unchanged for {}", root.display())),
             Err(error) => {
-                log(format!("legacy read grant failed for {}: {error:#}", root.display()))
+                log_failure(format!("legacy read grant failed for {}: {error:#}", root.display()))
             }
         }
     }
