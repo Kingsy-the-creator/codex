@@ -554,6 +554,24 @@ pub(crate) fn apply_legacy_session_acl_rules(
                 let _ = add_deny_write_ace(p, root_sid.sid.as_ptr());
             }
         }
+        // CODEX_HOME holds config and helper binaries that later run
+        // unsandboxed. Users is a restricting SID, so where CODEX_HOME grants
+        // Users write (a location outside the profile, such as under C:\),
+        // the sandbox could otherwise rewrite it. Writable roots inside
+        // CODEX_HOME keep working: their explicit allow outranks this
+        // inherited deny.
+        let codex_home_deny_sids = acl_sids
+            .readonly_sid
+            .into_iter()
+            .chain(acl_sids.write_root_sids.iter().map(|root_sid| &root_sid.sid));
+        for sid in codex_home_deny_sids {
+            if let Err(error) = add_deny_write_ace(codex_home, sid.as_ptr()) {
+                log_note(
+                    &format!("CODEX_HOME write deny failed for {}: {error:#}", codex_home.display()),
+                    Some(codex_home.join(".sandbox").as_path()),
+                );
+            }
+        }
         grant_legacy_read_roots(
             permissions,
             codex_home,
