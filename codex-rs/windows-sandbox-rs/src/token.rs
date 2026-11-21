@@ -13,13 +13,17 @@ use windows_sys::Win32::Foundation::LocalFree;
 use windows_sys::Win32::Security::AdjustTokenPrivileges;
 use windows_sys::Win32::Security::Authorization::EXPLICIT_ACCESS_W;
 use windows_sys::Win32::Security::Authorization::GRANT_ACCESS;
+use windows_sys::Win32::Security::Authorization::GetSecurityInfo;
+use windows_sys::Win32::Security::Authorization::SE_KERNEL_OBJECT;
 use windows_sys::Win32::Security::Authorization::SetEntriesInAclW;
+use windows_sys::Win32::Security::Authorization::SetSecurityInfo;
 use windows_sys::Win32::Security::Authorization::TRUSTEE_IS_SID;
 use windows_sys::Win32::Security::Authorization::TRUSTEE_IS_UNKNOWN;
 use windows_sys::Win32::Security::Authorization::TRUSTEE_W;
 use windows_sys::Win32::Security::CopySid;
 use windows_sys::Win32::Security::CreateRestrictedToken;
 use windows_sys::Win32::Security::CreateWellKnownSid;
+use windows_sys::Win32::Security::DACL_SECURITY_INFORMATION;
 use windows_sys::Win32::Security::GetTokenInformation;
 use windows_sys::Win32::Security::IsValidSid;
 use windows_sys::Win32::Security::LookupPrivilegeValueW;
@@ -28,6 +32,7 @@ use windows_sys::Win32::Security::SetTokenInformation;
 use windows_sys::Win32::Security::ACL;
 use windows_sys::Win32::Security::SID_AND_ATTRIBUTES;
 use windows_sys::Win32::Security::TOKEN_ADJUST_DEFAULT;
+use windows_sys::Win32::Security::TOKEN_ALL_ACCESS;
 use windows_sys::Win32::Security::TOKEN_ADJUST_PRIVILEGES;
 use windows_sys::Win32::Security::TOKEN_ADJUST_SESSIONID;
 use windows_sys::Win32::Security::TOKEN_ASSIGN_PRIMARY;
@@ -109,6 +114,78 @@ unsafe fn set_default_dacl(h_token: HANDLE, logon_sid: *mut c_void) -> Result<()
         LocalFree(p_new_dacl as HLOCAL);
     }
     Ok(())
+}
+
+/// Lets a fully restricted token open its own token object.
+///
+/// The new token object's DACL comes from the creator's default DACL, which
+/// grants the user full access but the logon SID at most read and execute.
+/// Without `WRITE_RESTRICTED` every right on the token object is also checked
+/// against the restricting SIDs, where only the logon SID matches, so the
+/// sandboxed process could not duplicate, impersonate with or adjust its own
+/// token. Grant the logon SID full access, as `set_default_dacl` does for the
+/// objects the process creates. A null DACL already grants everyone
+/// everything and is left alone.
+unsafe fn grant_logon_sid_token_access(h_token: HANDLE, logon_sid: *mut c_void) -> Result<()> {
+    let mut p_sd: *mut c_void = std::ptr::null_mut();
+    let mut p_dacl: *mut ACL = std::ptr::null_mut();
+    let code = GetSecurityInfo(
+        h_token,
+        SE_KERNEL_OBJECT,
+        DACL_SECURITY_INFORMATION,
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        &mut p_dacl,
+        std::ptr::null_mut(),
+        &mut p_sd,
+    );
+    if code != ERROR_SUCCESS {
+        return Err(anyhow!("GetSecurityInfo(token) failed: {code}"));
+    }
+    let result = if p_dacl.is_null() {
+        Ok(())
+    } else {
+        let explicit = EXPLICIT_ACCESS_W {
+            grfAccessPermissions: TOKEN_ALL_ACCESS,
+            grfAccessMode: GRANT_ACCESS,
+            grfInheritance: 0,
+            Trustee: TRUSTEE_W {
+                pMultipleTrustee: std::ptr::null_mut(),
+                MultipleTrusteeOperation: 0,
+                TrusteeForm: TRUSTEE_IS_SID,
+                TrusteeType: TRUSTEE_IS_UNKNOWN,
+                ptstrName: logon_sid as *mut u16,
+            },
+        };
+        let mut p_new_dacl: *mut ACL = std::ptr::null_mut();
+        let code = SetEntriesInAclW(1, &explicit, p_dacl, &mut p_new_dacl);
+        let result = if code != ERROR_SUCCESS {
+            Err(anyhow!("SetEntriesInAclW(token) failed: {code}"))
+        } else {
+            let code = SetSecurityInfo(
+                h_token,
+                SE_KERNEL_OBJECT,
+                DACL_SECURITY_INFORMATION,
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                p_new_dacl,
+                std::ptr::null_mut(),
+            );
+            if code == ERROR_SUCCESS {
+                Ok(())
+            } else {
+                Err(anyhow!("SetSecurityInfo(token) failed: {code}"))
+            }
+        };
+        if !p_new_dacl.is_null() {
+            LocalFree(p_new_dacl as HLOCAL);
+        }
+        result
+    };
+    if !p_sd.is_null() {
+        LocalFree(p_sd as HLOCAL);
+    }
+    result
 }
 
 pub unsafe fn world_sid() -> Result<Vec<u8>> {
@@ -470,15 +547,18 @@ unsafe fn create_token_with_caps_from(
 /// Well-known SIDs that broad ACLs (system folders, HKLM, HKCU) grant read to.
 /// A fully restricted token keeps them as restricting SIDs so those grants count.
 ///
-/// A restricting SID contributes every right its ACEs grant, not just read, so
-/// anything Users or Authenticated Users may modify or delete (for example
-/// folders created under a drive root, which inherit Authenticated Users:
-/// Modify) stays modifiable from the sandbox. Package SIDs such as ALL
-/// APPLICATION PACKAGES would avoid that, but `CreateRestrictedToken` rejects
-/// them as restricting SIDs with ERROR_INVALID_PARAMETER.
+/// A restricting SID contributes every right its ACEs grant, not just read.
+/// The `WRITE_RESTRICTED` token this replaces checked writes against only the
+/// capability SIDs, the logon SID and Everyone, so each SID here widens write
+/// reach beyond that. Authenticated Users is left out for that reason: folders
+/// created under a drive root inherit Authenticated Users: Modify, and the
+/// drive root grants it create-folder. Users still widens it wherever Users
+/// may write, for example creating files and folders under `C:\ProgramData`.
+/// Package SIDs such as ALL APPLICATION PACKAGES would avoid that, but
+/// `CreateRestrictedToken` rejects them as restricting SIDs with
+/// ERROR_INVALID_PARAMETER.
 pub(crate) const LEGACY_BROAD_RESTRICTING_SIDS: &[&str] = &[
     "S-1-5-32-545", // Users
-    "S-1-5-11",     // Authenticated Users
     "S-1-5-12",     // RESTRICTED, which HKCU grants read
 ];
 
@@ -564,6 +644,13 @@ unsafe fn create_token_with_caps_and_flags_from(
     // Filesystem and route capabilities may be shared between launches. They
     // must not grant access to another launch's processes, threads, or IPC.
     if let Err(error) = set_default_dacl(new_token, psid_logon)
+        .and_then(|()| {
+            if (flags & WRITE_RESTRICTED) == 0 {
+                grant_logon_sid_token_access(new_token, psid_logon)
+            } else {
+                Ok(())
+            }
+        })
         .and_then(|()| enable_single_privilege(new_token, "SeChangeNotifyPrivilege"))
     {
         CloseHandle(new_token);
