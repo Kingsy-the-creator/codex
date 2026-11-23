@@ -251,12 +251,17 @@ impl Drop for LocalSid {
 /// # Safety
 /// Caller must close the returned token handle.
 pub unsafe fn get_current_token_for_restriction() -> Result<HANDLE> {
+    // A token from `CreateRestrictedToken` has the same access rights as the
+    // base handle, and `grant_logon_sid_token_access` reads and rewrites its
+    // DACL, so the base handle needs READ_CONTROL and WRITE_DAC as well.
     let desired = TOKEN_DUPLICATE
         | TOKEN_QUERY
         | TOKEN_ASSIGN_PRIMARY
         | TOKEN_ADJUST_DEFAULT
         | TOKEN_ADJUST_SESSIONID
-        | TOKEN_ADJUST_PRIVILEGES;
+        | TOKEN_ADJUST_PRIVILEGES
+        | windows_sys::Win32::Storage::FileSystem::READ_CONTROL
+        | windows_sys::Win32::Storage::FileSystem::WRITE_DAC;
     let mut h: HANDLE = std::ptr::null_mut();
     #[link(name = "advapi32")]
     unsafe extern "system" {
