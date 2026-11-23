@@ -69,6 +69,10 @@ const USERPROFILE_ROOT_EXCLUSIONS: &[&str] = &[
     ".npm",
     ".pki",
     ".terraform.d",
+    // The default CODEX_HOME holds auth.json. The CODEX_HOME in use is skipped
+    // by path, but `~/.codex` also has to be skipped when CODEX_HOME points
+    // elsewhere.
+    ".codex",
 ];
 const WINDOWS_PLATFORM_DEFAULT_READ_ROOTS: &[&str] = &[
     r"C:\Windows",
@@ -2755,3 +2759,7 @@ mod tests {
         );
     }
 }
+
+#[cfg(test)]
+#[path = "setup_profile_exclusion_tests.rs"]
+mod profile_exclusion_tests;
