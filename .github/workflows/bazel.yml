@@ -182,6 +182,21 @@ jobs:
           # the PR-blocking critical path after the useful test work is done.
           cache-scope: bazel-test
 
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      # Fork CI only: OpenAI's Windows runners provide these tools. The fork
+      # owner accepted Microsoft's Visual Studio terms for this CI (2026-12-08);
+      # run-bazel-ci.sh passes the matching MSVC runtime flag.
+      - name: Prepare native Windows audio dependencies
+        if: runner.os == 'Windows'
+        uses: ./third_party/voice/cargo-ci/windows-setup
+        with:
+          target: x86_64-pc-windows-msvc
+
       - name: bazel test shard
         env:
           BAZEL_TEST_SHARD: ${{ matrix.shard }}
@@ -370,6 +385,21 @@ jobs:
           target: ${{ matrix.target }}
           cache-scope: bazel-${{ github.job }}
 
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      # Fork CI only: OpenAI's Windows runners provide these tools. The fork
+      # owner accepted Microsoft's Visual Studio terms for this CI (2026-12-08);
+      # run-bazel-ci.sh passes the matching MSVC runtime flag.
+      - name: Prepare native Windows audio dependencies
+        if: runner.os == 'Windows'
+        uses: ./third_party/voice/cargo-ci/windows-setup
+        with:
+          target: x86_64-pc-windows-msvc
+
       - name: Resolve app-server/exec-server compatibility releases
         if: runner.os == 'Linux'
         env:
@@ -474,6 +504,21 @@ jobs:
         with:
           target: ${{ matrix.target }}
           cache-scope: bazel-${{ github.job }}
+
+      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: "3.12"
+          architecture: x64
+
+      # Fork CI only: OpenAI's Windows runners provide these tools. The fork
+      # owner accepted Microsoft's Visual Studio terms for this CI (2026-12-08);
+      # run-bazel-ci.sh passes the matching MSVC runtime flag.
+      - name: Prepare native Windows audio dependencies
+        if: runner.os == 'Windows'
+        uses: ./third_party/voice/cargo-ci/windows-setup
+        with:
+          target: x86_64-pc-windows-msvc
 
       - name: Resolve app-server/exec-server compatibility releases
         if: runner.os == 'Linux'

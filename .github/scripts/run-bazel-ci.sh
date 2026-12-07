@@ -375,6 +375,35 @@ if [[ "${RUNNER_OS:-}" == "Windows" ]]; then
     )
   fi
   post_config_bazel_args+=("--test_env=PATH=${CODEX_BAZEL_WINDOWS_PATH}")
+
+  # Fork CI: native Windows builds without BuildBuddy need the voice tools that
+  # third_party/voice/cargo-ci/windows-setup prepares, plus the MSVC runtime
+  # opt-in. The fork owner accepted Microsoft's Visual Studio terms for this CI.
+  # Callers that already pass these flags (the argument-comment-lint wrapper)
+  # are left alone.
+  if [[ -z "${BUILDBUDDY_API_KEY:-}" && -n "${VOICE_WINDOWS_BAZEL_REPOSITORY:-}" ]]; then
+    has_voice_tools_args=0
+    for arg in "${bazel_args[@]}"; do
+      if [[ "$arg" == --inject_repository=voice_windows_tools=* ]]; then
+        has_voice_tools_args=1
+        break
+      fi
+    done
+    if [[ $has_voice_tools_args -eq 0 ]]; then
+      : "${VOICE_WINDOWS_SYSTEM_ROOT:?Windows SystemRoot is required}"
+      : "${VOICE_WINDOWS_HOST_ARCH:?Windows host architecture is required}"
+      post_config_bazel_args+=(
+        "--extra_toolchains=//third_party/voice:windows_pkg_config_toolchain,//third_party/voice:windows_cmake_toolchain"
+        "--repo_env=BAZEL_MSVC_RUNTIME_VISUAL_STUDIO_EULA=1"
+        "--inject_repository=voice_windows_tools=${VOICE_WINDOWS_BAZEL_REPOSITORY}"
+        "--//third_party/voice:windows_installed_tools=@voice_windows_tools//:tools"
+        "--action_env=SystemRoot=${VOICE_WINDOWS_SYSTEM_ROOT}"
+        "--host_action_env=SystemRoot=${VOICE_WINDOWS_SYSTEM_ROOT}"
+        "--action_env=PROCESSOR_ARCHITECTURE=${VOICE_WINDOWS_HOST_ARCH}"
+        "--host_action_env=PROCESSOR_ARCHITECTURE=${VOICE_WINDOWS_HOST_ARCH}"
+      )
+    fi
+  fi
 fi
 
 bazel_console_log="$(mktemp)"
