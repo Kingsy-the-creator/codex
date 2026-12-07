@@ -109,9 +109,9 @@ runs:
         "$destination/dotslash.exe" --version
 
     - name: Install just
-      uses: taiki-e/install-action@4cef1412cce204788f482e778a0b9187f9626a29 # v2.87.21
+      uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a # v2.90.12
       with:
-        tool: just@1.51.0
+        tool: just@1.59.0
 
     # Some integration tests spawn DotSlash from a stable system path rather
     # than inheriting the action-local PATH entry.

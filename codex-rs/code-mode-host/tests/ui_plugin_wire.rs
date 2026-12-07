@@ -39,7 +39,9 @@ async fn send(
 ) -> anyhow::Result<()> {
     let (input, _) = child.pipes();
     input
-        .send(serde_json::to_vec(&Packet { instance, message })?.into())
+        .send(tokio_util::bytes::Bytes::from(serde_json::to_vec(
+            &Packet { instance, message },
+        )?))
         .await?;
     Ok(())
 }

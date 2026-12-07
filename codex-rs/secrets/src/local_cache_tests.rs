@@ -130,10 +130,12 @@ fn saves_cache_committed_contents_and_preserve_them_after_a_failed_commit() -> R
         );
 
         // The first read after a save, including through a clone, needs no decryption.
+        let cloned_backend = backend.clone();
         assert_eq!(
-            backend.clone().get(&scope, &name)?,
+            cloned_backend.get(&scope, &name)?,
             Some("committed".to_string())
         );
+        drop(cloned_backend);
         assert!(Arc::ptr_eq(
             &committed,
             &backend

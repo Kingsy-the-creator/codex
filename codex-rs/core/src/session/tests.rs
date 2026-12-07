@@ -10189,7 +10189,7 @@ async fn conflicting_ready_environment_root_ids_keep_first_location() {
                 environment_id: environment_id.clone(),
                 cwd: local_environment.cwd().clone(),
                 workspace_roots: local_environment.workspace_roots().to_vec(),
-                config: EnvironmentConfigState::Ready(environment_config.clone()),
+                config: EnvironmentConfigState::Ready(environment_config),
             },
             EnvironmentConfigOrigin::Owner,
             Arc::new(

@@ -128,7 +128,7 @@ fn profiles_reserve_the_newest_five_tool_entries_for_aggregate_enforcement() {
             ]
         );
         if profile.target == ContextTarget::Sync {
-            let mut limited = profile.clone();
+            let mut limited = profile;
             limited.retention.max_recent_non_user_entries = 1;
             limited.retention.max_tool_transcript_tokens = 1;
             limited.transcript.entry_limits.tool_tokens = 1;

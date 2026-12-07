@@ -977,7 +977,7 @@ fn additional_file_system_permissions_preserves_canonical_entries() {
         let path = LegacyAppPathString::from_string(path);
         let core_permissions =
             CoreFileSystemPermissions::try_from(AdditionalFileSystemPermissions {
-                read: Some(vec![path.clone()]),
+                read: Some(vec![path]),
                 write: None,
                 glob_scan_max_depth: None,
                 entries: None,
