@@ -419,7 +419,9 @@ class InstallShTest(unittest.TestCase):
             oldest = releases / f"{versions[0]}-{target}"
             # uutils multicall binaries require their real applet filename.
             # This native helper still executes inside the release being retained.
-            helper_name = "sleep" if system.sysname == "Linux" else "codex-code-mode-host"
+            helper_name = (
+                "sleep" if system.sysname == "Linux" else "codex-code-mode-host"
+            )
             helper = oldest / "bin" / helper_name
             shutil.copy("/bin/sleep", helper)
             if system.sysname == "Darwin":
@@ -434,7 +436,8 @@ class InstallShTest(unittest.TestCase):
                 try:
                     if system.sysname == "Linux":
                         self.assertEqual(
-                            (Path("/proc") / str(running.pid) / "exe").readlink(), helper
+                            (Path("/proc") / str(running.pid) / "exe").readlink(),
+                            helper,
                         )
                     second, _ = run_installer_in(
                         root, versions[1], **install_options[versions[1]]
@@ -554,7 +557,9 @@ class InstallShTest(unittest.TestCase):
                                 self.assertIsNone(late_helper.poll())
                                 if system.sysname == "Linux":
                                     self.assertEqual(
-                                        (Path("/proc") / str(late_helper.pid) / "exe").readlink(),
+                                        (
+                                            Path("/proc") / str(late_helper.pid) / "exe"
+                                        ).readlink(),
                                         helper,
                                     )
                                 os.write(resume_fd, b"continue\n")
