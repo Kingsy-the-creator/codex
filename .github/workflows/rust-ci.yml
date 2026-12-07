@@ -178,16 +178,14 @@ jobs:
         include:
           - name: Linux
             runner: ubuntu-24.04
-            timeout_minutes: 30
+            timeout_minutes: 120
           - name: macOS
-            runner: macos-15-xlarge
-            timeout_minutes: 30
+            runner: macos-15
+            timeout_minutes: 120
           - name: Windows
             runner: windows-x64
-            timeout_minutes: 30
-            runs_on:
-              group: ${{ github.event.repository.name }}-runners
-              labels: ${{ github.event.repository.name }}-windows-x64
+            timeout_minutes: 120
+            runs_on: windows-2025
     steps:
       - name: Check whether argument comment lint should run
         id: argument_comment_lint_gate
