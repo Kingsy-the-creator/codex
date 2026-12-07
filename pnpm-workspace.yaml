@@ -3,8 +3,39 @@ packages:
   - codex-rs/responses-api-proxy/npm
   - sdk/typescript
 
-ignoredBuiltDependencies:
-  - esbuild
+# Security pins for transitive dependencies. pnpm 12 no longer reads `resolutions`
+# or the `pnpm` field from package.json, so the pins live here.
+overrides:
+  "@babel/core": 7.29.16
+  "@hono/node-server": 1.19.19
+  "@modelcontextprotocol/sdk": 1.32.2
+  baseline-browser-mapping: 2.11.40
+  body-parser: 2.4.0
+  brace-expansion: 5.1.0
+  braces: ^3.0.3
+  browserslist: 4.29.6
+  cross-spawn: 7.1.2
+  diff: 4.0.4
+  esbuild: 0.28.2
+  fast-uri: 3.1.9
+  flatted: 3.4.4
+  "glob@10.4.5": 10.5.0
+  handlebars: 4.7.10
+  hono: 4.13.23
+  ip-address: 10.7.7
+  js-yaml: 3.15.2
+  micromatch: ^4.0.8
+  "minimatch@3.1.2": 3.1.5
+  "minimatch@9.0.5": 9.0.9
+  path-to-regexp: 8.4.2
+  "picomatch@2.3.1": 2.3.2
+  "picomatch@4.0.3": 4.0.7
+  postcss: 8.5.34
+  proxy-addr: 2.0.8
+  qs: 6.17.1
+  rollup: 4.68.9
+  semver: ^7.8.6
+  undici: 7.30.2
 
 minimumReleaseAge: 10080
 minimumReleaseAgeExclude: []
@@ -15,5 +46,8 @@ trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 10080
 trustPolicyExclude: []
 allowBuilds:
+  # Prebuilt binaries are used; install scripts stay off.
+  "@parcel/watcher": false
+  esbuild: false
   # Build only the official MCP conformance CLI pinned by the TypeScript SDK.
   "@modelcontextprotocol/conformance@https://codeload.github.com/modelcontextprotocol/conformance/tar.gz/49103de6ed70804e940637bf3e9e29e4a3f54e64": true

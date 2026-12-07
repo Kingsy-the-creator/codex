@@ -3565,7 +3565,7 @@ async fn model_picker_refresh_preserves_dismissal_and_reasoning_submenu() {
         chat.thread_id = Some(ThreadId::new());
         let preset = get_available_model(&chat, "gpt-5.5");
         let refreshed = chat.model_catalog.try_list_models().unwrap();
-        chat.model_catalog = Arc::new(ModelCatalog::new(vec![preset.clone()]));
+        chat.model_catalog = Arc::new(ModelCatalog::new(vec![preset]));
         chat.open_model_popup();
         assert_matches!(rx.try_recv(), Ok(AppEvent::FetchModels { .. }));
         if explicit_all_models {

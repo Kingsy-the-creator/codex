@@ -5,6 +5,7 @@ use futures::StreamExt;
 use pretty_assertions::assert_eq;
 #[cfg(unix)]
 use tokio::io::AsyncReadExt;
+use tokio_util::bytes::Bytes;
 use tokio_util::sync::CancellationToken;
 
 // Sibling forks can retain a copied executable's writable descriptor and cause ETXTBSY.
@@ -26,13 +27,13 @@ async fn owns_a_separate_process_group_and_reaps_the_helper()
         // SAFETY: getpgrp reads the test process's group identifier.
         assert_ne!(group, unsafe { libc::getpgrp() });
     }
-    input.feed(b"hello".to_vec().into()).await?;
+    input.feed(Bytes::from_static(b"hello")).await?;
     input.flush().await?;
     assert_eq!(
         output.next().await.expect("expected frame")?.as_ref(),
         b"hello"
     );
-    input.feed(b"spawn-descendant".to_vec().into()).await?;
+    input.feed(Bytes::from_static(b"spawn-descendant")).await?;
     input.flush().await?;
     assert_eq!(
         output.next().await.expect("expected frame")?.as_ref(),
@@ -76,7 +77,7 @@ async fn dropping_the_helper_also_closes_descendant_pipes() -> Result<(), Box<dy
     let (input, output) = child.pipes();
     let _group = output.next().await.expect("expected frame")?;
     input
-        .send(socket.as_os_str().as_encoded_bytes().to_vec().into())
+        .send(Bytes::from(socket.as_os_str().as_encoded_bytes().to_vec()))
         .await?;
     let (mut descendant, _) = listener.accept().await?;
     drop(child);
@@ -156,7 +157,7 @@ async fn preserves_exit_status_and_bounded_stderr_from_startup_and_runtime_failu
             let (input, output) = child.pipes();
             #[cfg(unix)]
             let _group = output.next().await.expect("expected frame")?;
-            input.feed(b"crash".to_vec().into()).await?;
+            input.feed(Bytes::from_static(b"crash")).await?;
             input.flush().await?;
             assert!(output.next().await.transpose()?.is_none());
             let exit = child.close().await?;

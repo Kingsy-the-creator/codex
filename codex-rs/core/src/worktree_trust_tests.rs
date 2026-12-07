@@ -54,7 +54,7 @@ async fn portable_trust_roots_support_posix_windows_drive_and_unc_paths() {
                 resolve_root_git_project_uri_for_trust(&fs, &cwd)
                     .await
                     .map(|path| path.to_url()),
-                Some(root.to_url().clone()),
+                Some(root.to_url()),
             );
         }
     }

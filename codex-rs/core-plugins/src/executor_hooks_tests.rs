@@ -404,11 +404,7 @@ fn resolves_apps_hook_metadata_from_the_registered_connector() {
                     .filter(|info| info.server_name == server && info.tool.name == tool)
             },
         );
-        let expected = if admitted {
-            vec![expected.clone()]
-        } else {
-            Vec::new()
-        };
+        let expected = if admitted { vec![expected] } else { Vec::new() };
         assert_eq!(actual, expected, "{name}");
     }
 }

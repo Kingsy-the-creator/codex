@@ -6088,7 +6088,7 @@ async fn thread_resume_replays_pending_file_change_request_approval() -> Result<
                 .read_stream_until_notification_message("item/started")
                 .await?;
             let started: ItemStartedNotification =
-                serde_json::from_value(notification.params.clone().expect("item/started params"))?;
+                serde_json::from_value(notification.params.expect("item/started params"))?;
             if let ThreadItemPayload::FileChange { .. } = started.item.payload {
                 return Ok::<ThreadItemPayload, anyhow::Error>(started.item.payload);
             }

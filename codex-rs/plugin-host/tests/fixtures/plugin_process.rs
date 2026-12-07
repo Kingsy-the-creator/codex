@@ -6,6 +6,7 @@ use futures::StreamExt;
 use futures::executor::block_on;
 use futures::io::AllowStdIo;
 use std::io::Write;
+use tokio_util::bytes::Bytes;
 use tokio_util::codec::FramedRead;
 use tokio_util::codec::FramedWrite;
 use tokio_util::compat::FuturesAsyncReadCompatExt;
@@ -34,7 +35,7 @@ fn main() -> std::io::Result<()> {
         }
     }
     if std::env::args().any(|arg| arg == "--descendant") {
-        block_on(output.send(b"descendant-ready".as_slice().into()))?;
+        block_on(output.send(Bytes::from_static(b"descendant-ready")))?;
         loop {
             std::thread::park();
         }
@@ -55,12 +56,15 @@ fn main() -> std::io::Result<()> {
         AllowStdIo::new(std::io::stdin().lock()).compat(),
         framing::codec(),
     );
-    block_on(output.send(codex_plugin_host::READY.into()))?;
+    block_on(output.send(Bytes::from_static(codex_plugin_host::READY)))?;
     #[cfg(unix)]
     {
         // SAFETY: getpgrp reads this process's group identifier.
         let group = unsafe { libc::getpgrp() };
-        block_on(output.send(serde_json::to_vec(&(std::process::id(), group))?.into()))?;
+        block_on(output.send(Bytes::from(serde_json::to_vec(&(
+            std::process::id(),
+            group,
+        ))?)))?;
     }
     let mut descendants = Vec::new();
     while let Some(message) = block_on(input.next()) {

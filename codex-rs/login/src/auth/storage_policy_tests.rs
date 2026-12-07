@@ -164,7 +164,7 @@ fn storage_metrics_distinguish_explicit_file_from_secure_failure_fallback() -> a
                 if outcome == "error" {
                     assert!(result.is_err());
                 } else {
-                    assert_eq!(result?, Some(auth.clone()));
+                    assert_eq!(result?, Some(auth));
                 }
             } else {
                 storage.save(&auth)?;

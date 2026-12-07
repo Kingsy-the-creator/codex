@@ -202,8 +202,7 @@ describe("Codex", () => {
 });
 
 async function drainEvents(events: AsyncGenerator<ThreadEvent>): Promise<void> {
-  let done = false;
-  do {
-    done = (await events.next()).done ?? false;
-  } while (!done);
+  while (!(await events.next()).done) {
+    // Drain the stream to completion.
+  }
 }

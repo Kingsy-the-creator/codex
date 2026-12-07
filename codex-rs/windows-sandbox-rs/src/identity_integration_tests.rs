@@ -200,7 +200,7 @@ fn credential_setup_reconciles_policy_and_repairs_accounts() -> Result<()> {
         };
         let marker_bytes = serde_json::to_vec(&marker)?;
         for (path, bytes) in [
-            (setup_marker_path(home.path()), marker_bytes.clone()),
+            (setup_marker_path(home.path()), marker_bytes),
             (sandbox_users_path(home.path()), serde_json::to_vec(&users)?),
         ] {
             fs::create_dir_all(path.parent().unwrap())?;

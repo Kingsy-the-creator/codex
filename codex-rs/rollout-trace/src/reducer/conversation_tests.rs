@@ -512,7 +512,7 @@ fn request_reuses_prior_tool_outputs_with_internal_metadata() -> anyhow::Result<
         let first_request = writer.write_json_payload(
             RawPayloadKind::InferenceRequest,
             &json!({
-                "input": [message("user", "search"), output.clone()]
+                "input": [message("user", "search"), output]
             }),
         )?;
         let first_request_payload_id = first_request.raw_payload_id.clone();
