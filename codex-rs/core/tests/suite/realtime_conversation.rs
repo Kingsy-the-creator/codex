@@ -172,8 +172,9 @@ fn expected_realtime_backend_prompt() -> String {
 }
 
 fn test_user_first_name() -> String {
-    [whoami::realname(), whoami::username()]
+    [whoami::realname().ok(), whoami::username().ok()]
         .into_iter()
+        .flatten()
         .filter_map(|name| name.split_whitespace().next().map(str::to_string))
         .find(|name| !name.is_empty())
         .unwrap_or_else(|| "there".to_string())

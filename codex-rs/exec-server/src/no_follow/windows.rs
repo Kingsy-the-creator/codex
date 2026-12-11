@@ -206,7 +206,7 @@ fn open_nt_handle(
         Length: size_of::<SECURITY_QUALITY_OF_SERVICE>() as u32,
         ImpersonationLevel: SecurityIdentification,
         ContextTrackingMode: SECURITY_STATIC_TRACKING,
-        EffectiveOnly: true,
+        EffectiveOnly: u8::from(true),
     };
     let object_attributes = ObjectAttributes {
         length: size_of::<ObjectAttributes>() as u32,
@@ -508,7 +508,9 @@ fn remove_sync(path: &Path, recursive: bool, force: bool) -> io::Result<()> {
         FILE_NON_DIRECTORY_FILE
     };
     let handle = open_handle(path, DELETE, FILE_OPEN, create_options)?;
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO {
+        DeleteFile: u8::from(true),
+    };
     let result = unsafe {
         SetFileInformationByHandle(
             handle.as_raw_handle(),
