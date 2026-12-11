@@ -247,6 +247,11 @@ fn tls_config() -> (String, Arc<rustls::ServerConfig>) {
     let ca = rcgen::CertifiedIssuer::self_signed(ca_params, rcgen::KeyPair::generate().unwrap())
         .unwrap();
     let mut leaf = rcgen::CertificateParams::new(vec!["chatgpt.com".into()]).unwrap();
+    // Give the leaf its own subject. With rcgen's default name it would match the CA's, and
+    // Windows chain building treats a certificate whose subject equals its issuer as self-issued.
+    leaf.distinguished_name = rcgen::DistinguishedName::new();
+    leaf.distinguished_name
+        .push(rcgen::DnType::CommonName, "chatgpt.com");
     leaf.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::ServerAuth];
     let key = rcgen::KeyPair::generate().unwrap();
     let cert = leaf.signed_by(&key, &ca).unwrap();
