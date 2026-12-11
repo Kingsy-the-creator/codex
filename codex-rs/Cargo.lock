@@ -1965,10 +1965,10 @@ dependencies = [
  "http",
  "jsonwebtoken",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
 ]
 
 [[package]]
@@ -2060,12 +2060,13 @@ dependencies = [
  "codex-state",
  "codex-utils-absolute-path",
  "codex-utils-path-uri",
+ "hex",
  "http",
  "os_info",
  "pretty_assertions",
  "serde",
  "serde_json",
- "sha1 0.10.7",
+ "sha1 0.11.0",
  "tokio",
  "tracing",
  "wiremock",
@@ -2204,7 +2205,8 @@ dependencies = [
  "core_test_support",
  "flate2",
  "futures",
- "hmac 0.12.1",
+ "hex",
+ "hmac 0.13.0",
  "http",
  "insta",
  "keyring",
@@ -2217,7 +2219,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serial_test",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "shlex 2.0.1",
  "sqlx",
  "tar",
@@ -2392,14 +2394,15 @@ dependencies = [
  "core_test_support",
  "futures",
  "gethostname",
+ "hex",
  "httpdate",
  "libc",
  "owo-colors",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "signal-hook 0.4.6",
  "tempfile",
  "time",
@@ -2461,7 +2464,7 @@ name = "codex-async-utils"
 version = "0.0.0"
 dependencies = [
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "tokio",
  "tokio-util",
 ]
@@ -2543,11 +2546,12 @@ name = "codex-build-info"
 version = "0.0.0"
 dependencies = [
  "codex-install-context",
+ "hex",
  "pretty_assertions",
  "semver",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
 ]
 
@@ -2659,6 +2663,7 @@ dependencies = [
  "crossterm",
  "flate2",
  "futures",
+ "hex",
  "http",
  "insta",
  "jsonwebtoken",
@@ -2670,7 +2675,7 @@ dependencies = [
  "regex-lite",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "sqlx",
  "supports-color 3.0.2",
  "sys-locale",
@@ -2700,7 +2705,7 @@ dependencies = [
  "eventsource-stream",
  "futures",
  "http",
- "rand 0.9.5",
+ "rand 0.10.4",
  "tokio",
  "tracing",
  "url",
@@ -2748,11 +2753,12 @@ dependencies = [
  "codex-login",
  "codex-otel",
  "codex-protocol",
- "hmac 0.12.1",
+ "hex",
+ "hmac 0.13.0",
  "pretty_assertions",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -2839,7 +2845,7 @@ dependencies = [
  "http-body-util",
  "pretty_assertions",
  "prost",
- "rand 0.9.5",
+ "rand 0.10.4",
  "reqwest 0.12.28",
  "serde_json",
  "tokio",
@@ -2960,7 +2966,7 @@ dependencies = [
  "serde_ignored",
  "serde_json",
  "serde_path_to_error",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "test-case",
  "thiserror 2.0.21",
@@ -2999,11 +3005,12 @@ dependencies = [
  "codex-otel",
  "codex-plugin",
  "codex-protocol",
+ "hex",
  "indexmap 2.14.2",
  "pretty_assertions",
  "serde",
  "serde_json",
- "sha1 0.10.7",
+ "sha1 0.11.0",
  "tempfile",
  "tokio",
  "tracing",
@@ -3139,6 +3146,7 @@ dependencies = [
  "dunce",
  "eventsource-stream",
  "futures",
+ "hex",
  "http",
  "hyper-util",
  "iana-time-zone",
@@ -3153,14 +3161,14 @@ dependencies = [
  "opentelemetry_sdk",
  "predicates",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "rcgen",
  "regex-lite",
  "rmcp",
  "serde",
  "serde_json",
  "serial_test",
- "sha1 0.10.7",
+ "sha1 0.11.0",
  "shlex 2.0.1",
  "similar 3.2.1",
  "tempfile",
@@ -3262,6 +3270,7 @@ dependencies = [
  "dirs",
  "flate2",
  "futures",
+ "hex",
  "http",
  "libc",
  "pretty_assertions",
@@ -3270,7 +3279,7 @@ dependencies = [
  "serde_json",
  "serde_with",
  "serde_yaml",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tar",
  "tempfile",
  "thiserror 2.0.21",
@@ -3590,12 +3599,13 @@ dependencies = [
  "codex-rollout",
  "codex-thread-store",
  "codex-utils-output-truncation",
+ "hex",
  "linkify",
  "pretty_assertions",
  "serde",
  "serde_json",
  "serde_yaml",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "tokio",
  "toml 0.9.12+spec-1.1.0",
@@ -3795,7 +3805,7 @@ dependencies = [
  "opentelemetry",
  "opentelemetry_sdk",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "rmcp",
  "serde",
  "serde_json",
@@ -3946,13 +3956,14 @@ dependencies = [
  "codex-utils-process",
  "codex-utils-pty",
  "futures",
+ "hex",
  "libc",
  "pretty_assertions",
  "regex",
  "schemars 0.8.22",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "tokio",
  "tracing",
@@ -3968,6 +3979,7 @@ dependencies = [
  "codex-utils-rustls-provider",
  "curl",
  "futures",
+ "hex",
  "http",
  "http-body",
  "httpdate",
@@ -3984,7 +3996,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "socket2",
  "system-configuration 0.8.0",
  "tempfile",
@@ -4019,13 +4031,14 @@ dependencies = [
  "codex-utils-absolute-path",
  "codex-utils-image",
  "codex-utils-path-uri",
+ "hex",
  "http",
  "image",
  "pretty_assertions",
  "schemars 0.8.22",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "tokio",
  "tracing",
@@ -4077,7 +4090,7 @@ dependencies = [
  "seccompiler",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "test-case",
  "tokio",
@@ -4120,6 +4133,7 @@ dependencies = [
  "codex-utils-template",
  "codex-workload-identity",
  "core_test_support",
+ "hex",
  "http",
  "jsonwebtoken",
  "keyring",
@@ -4128,12 +4142,12 @@ dependencies = [
  "opentelemetry_sdk",
  "os_info",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "regex-lite",
  "serde",
  "serde_json",
  "serial_test",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "thiserror 2.0.21",
  "tiny_http",
@@ -4179,6 +4193,7 @@ dependencies = [
  "codex-utils-plugins",
  "codex-utils-process",
  "futures",
+ "hex",
  "http",
  "insta",
  "lru 0.19.2",
@@ -4187,7 +4202,7 @@ dependencies = [
  "rmcp",
  "serde",
  "serde_json",
- "sha1 0.10.7",
+ "sha1 0.11.0",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
@@ -4404,13 +4419,14 @@ dependencies = [
  "codex-utils-process",
  "codex-utils-redacted-string",
  "codex-utils-rustls-provider",
+ "hex",
  "http",
  "pretty_assertions",
  "rcgen",
  "rustls",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "tokio",
  "tracing",
@@ -4518,6 +4534,7 @@ dependencies = [
  "codex-utils-rustls-provider",
  "codex-windows-sandbox",
  "globset",
+ "hex",
  "libc",
  "opentelemetry",
  "pretty_assertions",
@@ -4530,7 +4547,7 @@ dependencies = [
  "rama-tcp",
  "rama-tls-rustls",
  "rama-unix",
- "rand 0.9.5",
+ "rand 0.10.4",
  "rand_regex",
  "regex",
  "regex-automata",
@@ -4542,7 +4559,7 @@ dependencies = [
  "serde",
  "serde_ignored",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "thiserror 2.0.21",
  "time",
@@ -4831,6 +4848,7 @@ dependencies = [
  "codex-utils-path-uri",
  "codex-utils-pty",
  "futures",
+ "hex",
  "http",
  "keyring",
  "libc",
@@ -4842,7 +4860,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serial_test",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "sse-stream",
  "tempfile",
  "thiserror 2.0.21",
@@ -4901,11 +4919,12 @@ dependencies = [
  "anyhow",
  "codex-code-mode",
  "codex-protocol",
+ "hex",
  "http",
  "pretty_assertions",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "tracing",
  "uuid",
@@ -4928,7 +4947,7 @@ dependencies = [
  "futures",
  "http",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "tempfile",
@@ -4977,14 +4996,15 @@ dependencies = [
  "base64 0.23.1",
  "codex-git-utils",
  "codex-keyring-store",
+ "hex",
  "keyring",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "regex",
  "schemars 0.8.22",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "tracing",
 ]
@@ -5122,7 +5142,7 @@ dependencies = [
  "http",
  "pretty_assertions",
  "quinn",
- "rand 0.9.5",
+ "rand 0.10.4",
  "rcgen",
  "rustls",
  "rustls-native-certs",
@@ -5291,6 +5311,7 @@ dependencies = [
  "dirs",
  "dunce",
  "futures",
+ "hex",
  "http",
  "image",
  "insta",
@@ -5303,7 +5324,7 @@ dependencies = [
  "pathdiff",
  "pretty_assertions",
  "pulldown-cmark",
- "rand 0.9.5",
+ "rand 0.10.4",
  "ratatui",
  "ratatui-macros",
  "regex-lite",
@@ -5312,7 +5333,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serial_test",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "shlex 2.0.1",
  "strum",
  "strum_macros",
@@ -5376,7 +5397,7 @@ dependencies = [
  "pretty_assertions",
  "security-framework 3.7.0",
  "security-framework-sys",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
@@ -5422,7 +5443,7 @@ name = "codex-utils-cache"
 version = "0.0.0"
 dependencies = [
  "lru 0.19.2",
- "sha1 0.10.7",
+ "sha1 0.11.0",
  "tokio",
 ]
 
@@ -5710,7 +5731,7 @@ dependencies = [
  "libloading",
  "opus",
  "pretty_assertions",
- "rand 0.9.5",
+ "rand 0.10.4",
  "rtc",
  "rubato",
  "sonora",
@@ -5752,13 +5773,13 @@ dependencies = [
  "clap",
  "codex-utils-absolute-path",
  "constant_time_eq",
- "hmac 0.12.1",
+ "hmac 0.13.0",
  "http",
  "jsonwebtoken",
  "pretty_assertions",
  "serde",
  "serde_json",
- "sha2 0.10.9",
+ "sha2 0.11.3",
  "time",
 ]
 
@@ -6399,7 +6420,7 @@ dependencies = [
  "aead",
  "blake2",
  "crypto_secretbox",
- "curve25519-dalek",
+ "curve25519-dalek 4.1.3",
  "salsa20",
  "subtle",
  "zeroize",
@@ -6519,8 +6540,23 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.2.17",
  "curve25519-dalek-derive",
- "digest 0.10.7",
- "fiat-crypto",
+ "fiat-crypto 0.2.9",
+ "rustc_version",
+ "subtle",
+ "zeroize",
+]
+
+[[package]]
+name = "curve25519-dalek"
+version = "5.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "94c1aa5a9b7626ed65ac0cf5ea9d4f1547af89017fbac20bd4de40022fff516f"
+dependencies = [
+ "cfg-if",
+ "cpufeatures 0.3.1",
+ "curve25519-dalek-derive",
+ "digest 0.11.3",
+ "fiat-crypto 0.3.0",
  "rustc_version",
  "subtle",
  "zeroize",
@@ -7152,24 +7188,25 @@ dependencies = [
 
 [[package]]
 name = "ed25519"
-version = "2.2.3"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "115531babc129696a58c64a4fef0a8bf9e9698629fb97e9e40767d235cfbcd53"
+checksum = "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
 dependencies = [
- "pkcs8 0.10.2",
- "signature 2.2.0",
+ "pkcs8 0.11.0",
+ "signature 3.0.0",
 ]
 
 [[package]]
 name = "ed25519-dalek"
-version = "2.2.0"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "70e796c081cee67dc755e1a36a0a172b897fab85fc3f6bc48307991f64e4eca9"
+checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
 dependencies = [
- "curve25519-dalek",
+ "curve25519-dalek 5.1.0",
  "ed25519",
  "serde",
- "sha2 0.10.9",
+ "sha2 0.11.3",
+ "signature 3.0.0",
  "subtle",
  "zeroize",
 ]
@@ -7530,6 +7567,12 @@ name = "fiat-crypto"
 version = "0.2.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d"
+
+[[package]]
+name = "fiat-crypto"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64cd1e32ddd350061ae6edb1b082d7c54915b5c672c389143b9a63403a109f24"
 
 [[package]]
 name = "file-id"
@@ -13191,11 +13234,11 @@ dependencies = [
 
 [[package]]
 name = "rand_regex"
-version = "0.18.1"
+version = "0.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "04db2e382d13679a1e42400e90e306cdbb79dc5cd41bb035ba4eae72e78cdf37"
+checksum = "79e745eeef604742ec751000e44d91cdc0552aacacb2c74bee88cc7685918cfa"
 dependencies = [
- "rand 0.9.5",
+ "rand 0.10.4",
  "regex-syntax",
 ]
 
@@ -18279,7 +18322,7 @@ version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c7e468321c81fb07fa7f4c636c3972b9100f0346e5b6a9f2bd0603a52f7ed277"
 dependencies = [
- "curve25519-dalek",
+ "curve25519-dalek 4.1.3",
  "rand_core 0.6.4",
  "serde",
  "zeroize",

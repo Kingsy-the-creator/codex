@@ -598,7 +598,7 @@ fn is_generated_managed_ca_artifact_path(path: &Path, proxy_dir: &Path, prefix: 
     let Ok(trust_bundle) = fs::read(path) else {
         return false;
     };
-    format!("{:x}", Sha256::digest(trust_bundle)) == expected_hash
+    hex::encode(Sha256::digest(trust_bundle)) == expected_hash
 }
 
 /// Returns whether `path` points at a current Codex-generated MITM CA bundle.
@@ -616,7 +616,8 @@ fn persist_managed_ca_trust_bundle(proxy_dir: &Path, trust_bundle: &str) -> Resu
         .with_context(|| format!("failed to create {}", proxy_dir.display()))?;
     let hash = Sha256::digest(trust_bundle.as_bytes());
     let trust_bundle_path = proxy_dir.join(format!(
-        "{MANAGED_MITM_CA_TRUST_BUNDLE_PREFIX}-{hash:x}.pem"
+        "{MANAGED_MITM_CA_TRUST_BUNDLE_PREFIX}-{hash_hex}.pem",
+        hash_hex = hex::encode(hash)
     ));
     write_atomic_create_new_or_reuse(
         &trust_bundle_path,
@@ -644,7 +645,10 @@ fn push_certificate_pem(bundle: &mut String, der: &[u8]) {
 
 fn persist_managed_ca_certificate(proxy_dir: &Path, cert_pem: &str) -> Result<PathBuf> {
     let hash = Sha256::digest(cert_pem.as_bytes());
-    let cert_path = proxy_dir.join(format!("{MANAGED_MITM_CA_CERT_PREFIX}-{hash:x}.pem"));
+    let cert_path = proxy_dir.join(format!(
+        "{MANAGED_MITM_CA_CERT_PREFIX}-{hash_hex}.pem",
+        hash_hex = hex::encode(hash)
+    ));
     write_atomic_create_new_or_reuse(&cert_path, cert_pem.as_bytes(), /*mode*/ 0o644)
         .with_context(|| {
             format!(

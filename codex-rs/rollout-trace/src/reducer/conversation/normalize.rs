@@ -424,11 +424,11 @@ fn content_parts(
                 let mut canonical = part.clone();
                 canonical.sort_all_objects();
                 let mut digest = Sha256::new();
-                serde_json::to_writer(&mut digest, &canonical)?;
+                serde_json::to_writer(DigestWriter(&mut digest), &canonical)?;
                 parts.push(ConversationPart::PayloadRef {
                     label: other.unwrap_or("content").to_string(),
                     raw_payload_id: raw_payload.raw_payload_id.clone(),
-                    content_sha256: Some(format!("{:x}", digest.finalize())),
+                    content_sha256: Some(hex::encode(digest.finalize())),
                 });
             }
         }
@@ -544,4 +544,18 @@ fn u64_field(value: &Value, field: &str) -> Option<u64> {
         .get(field)
         .and_then(Value::as_i64)
         .map(|value| value.max(0) as u64)
+}
+
+/// Streams serialized JSON into a SHA-256 digest; `sha2` 0.11 no longer implements `io::Write`.
+struct DigestWriter<'a>(&'a mut Sha256);
+
+impl std::io::Write for DigestWriter<'_> {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.update(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }

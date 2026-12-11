@@ -293,7 +293,7 @@ fn upgrade_configured_git_marketplace(
                 .join(format!("{}.json", marketplace.name));
             let inputs = CheckoutInputs {
                 configured_name: Box::from(marketplace.name.as_str()),
-                source_sha256: format!("{:x}", Sha256::digest(source)).into_boxed_str(),
+                source_sha256: hex::encode(Sha256::digest(source)).into_boxed_str(),
                 ref_name: ref_name.map(Box::from),
                 sparse_paths: marketplace
                     .sparse_paths

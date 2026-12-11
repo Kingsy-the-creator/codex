@@ -8,6 +8,7 @@ version.workspace = true
 bytes = { workspace = true }
 codex-utils-rustls-provider = { workspace = true }
 futures = { workspace = true }
+hex = { workspace = true }
 http = { workspace = true }
 http-body = "1.0.1"
 httpdate = { workspace = true }

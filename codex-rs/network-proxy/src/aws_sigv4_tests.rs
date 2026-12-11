@@ -190,7 +190,7 @@ async fn canonicalizes_query_order_without_changing_encoded_s3_path() {
 
     for service in ["s3", "s3-object-lambda", "s3-outposts"] {
         let signer = signer(config(service));
-        let payload_hash = format!("{:x}", sha2::Sha256::digest(b""));
+        let payload_hash = hex::encode(sha2::Sha256::digest(b""));
         let signed_headers = "host;x-amz-content-sha256;x-amz-date";
         // Build the canonical request independently of SDK request canonicalization.
         // The encoded space and repeated slash must remain part of the object key.
@@ -199,8 +199,8 @@ async fn canonicalizes_query_order_without_changing_encoded_s3_path() {
         );
         let scope = format!("20150830/us-east-1/{service}/aws4_request");
         let string_to_sign = format!(
-            "AWS4-HMAC-SHA256\n20150830T123600Z\n{scope}\n{:x}",
-            sha2::Sha256::digest(canonical_request.as_bytes())
+            "AWS4-HMAC-SHA256\n20150830T123600Z\n{scope}\n{}",
+            hex::encode(sha2::Sha256::digest(canonical_request.as_bytes()))
         );
         let key = aws_sigv4::sign::v4::generate_signing_key(
             "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY",

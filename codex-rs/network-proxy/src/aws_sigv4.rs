@@ -508,7 +508,7 @@ impl AwsSigV4Signer {
                     && crate::body_budget::content_length_matches(&parts.headers, bytes.len()),
                 "AWS signing requires unambiguous payload framing"
             );
-            let digest = format!("{:x}", sha2::Sha256::digest(&bytes));
+            let digest = hex::encode(sha2::Sha256::digest(&bytes));
             (parts, Body::from(bytes), digest)
         };
         if ["connection", "proxy-connection", "upgrade", "te"]

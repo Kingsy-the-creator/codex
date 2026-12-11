@@ -93,6 +93,7 @@ dirs = { workspace = true }
 dunce = { workspace = true }
 eventsource-stream = { workspace = true }
 futures = { workspace = true }
+hex = { workspace = true }
 http = { workspace = true }
 hyper-util = { workspace = true }
 iana-time-zone = { workspace = true }

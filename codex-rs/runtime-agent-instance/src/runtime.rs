@@ -10,8 +10,8 @@ use codex_agent_identity::encode_ssh_ed25519_public_key;
 use codex_utils_redacted_string::RedactedString;
 use ed25519_dalek::Signer;
 use ed25519_dalek::SigningKey;
-use rand::TryRngCore;
-use rand::rngs::OsRng;
+use rand::TryRng;
+use rand::rngs::SysRng;
 use serde_json::json;
 use std::fmt;
 use std::io;
@@ -35,7 +35,7 @@ impl RuntimeRegistration {
         metadata: crate::RuntimeRegistrationMetadata,
     ) -> io::Result<Self> {
         let mut seed = Zeroizing::new([0u8; 32]);
-        OsRng
+        SysRng
             .try_fill_bytes(seed.as_mut())
             .map_err(|_| io::Error::other("failed to generate runtime signing key"))?;
         let signing_key = SigningKey::from_bytes(&seed);

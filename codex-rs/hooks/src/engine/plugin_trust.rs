@@ -91,7 +91,7 @@ pub(super) fn legacy_trust_path(
         identity.update(part);
     }
     let directory = parent.join(".hook-trust");
-    Some(directory.join(format!("{:x}", identity.finalize())))
+    Some(directory.join(hex::encode(identity.finalize())))
 }
 
 fn migrate_legacy_trust(path: &AbsolutePathBuf, current_hash: &str) -> io::Result<String> {

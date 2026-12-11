@@ -24,6 +24,7 @@ codex-plugin = { workspace = true }
 codex-protocol = { workspace = true }
 codex-state = { workspace = true }
 codex-utils-path-uri = { workspace = true }
+hex = { workspace = true }
 http = { workspace = true }
 os_info = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
