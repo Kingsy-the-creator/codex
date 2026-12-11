@@ -637,12 +637,21 @@ impl futures::Stream for ControlledWebSocket {
 }
 
 #[derive(Clone, Default)]
-struct SafeEvents(Arc<std::sync::Mutex<Vec<std::collections::BTreeMap<String, String>>>>);
+struct SafeEvents(
+    Arc<std::sync::Mutex<Vec<std::collections::BTreeMap<String, String>>>>,
+    // The subscriber this layer is registered with. `dispatcher::get_default` returns the
+    // no-op dispatcher inside a subscriber callback, so on_event cannot look it up itself.
+    Arc<std::sync::OnceLock<tracing::dispatcher::WeakDispatch>>,
+);
 
 impl<S> tracing_subscriber::Layer<S> for SafeEvents
 where
     S: tracing::Subscriber + for<'lookup> tracing_subscriber::registry::LookupSpan<'lookup>,
 {
+    fn on_register_dispatch(&self, subscriber: &tracing::Dispatch) {
+        let _ = self.1.set(subscriber.downgrade());
+    }
+
     fn on_event(
         &self,
         event: &tracing::Event<'_>,
@@ -660,13 +669,21 @@ where
         }
         let mut fields = Fields::default();
         event.record(&mut fields);
-        // Match CCA's live JSON lookup: inspecting OtelData must not materialize
-        // the context and accidentally hide a missing producer initialization.
+        // Match CCA's live JSON lookup of the span's trace ID. tracing-opentelemetry
+        // 0.33 made OtelData private; get_otel_context is the only public accessor and
+        // it builds a lazy context, so this can no longer detect a missing producer
+        // initialization (harness.rs materializes the context before this event).
+        let dispatch = self
+            .1
+            .get()
+            .and_then(tracing::dispatcher::WeakDispatch::upgrade);
         if let Some(trace_id) = context.event_scope(event).and_then(|mut scope| {
+            let dispatch = dispatch.as_ref()?;
             scope.find_map(|span| {
-                span.extensions()
-                    .get::<tracing_opentelemetry::OtelData>()?
-                    .trace_id()
+                use opentelemetry::trace::TraceContextExt;
+                let otel_context = tracing_opentelemetry::get_otel_context(&span.id(), dispatch)?;
+                let trace_id = otel_context.span().span_context().trace_id();
+                (trace_id != opentelemetry::trace::TraceId::INVALID).then_some(trace_id)
             })
         }) {
             fields.0.insert("trace_id".to_owned(), trace_id.to_string());

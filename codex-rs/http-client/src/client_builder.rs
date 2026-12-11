@@ -402,12 +402,10 @@ impl HttpClientBuilder {
         }
         if self.tls_backend == TlsBackend::Rustls || self.tls.client_identity.is_some() {
             ensure_rustls_crypto_provider();
-            builder = builder.use_rustls_tls();
+            builder = builder.tls_backend_rustls();
         }
         if let Some(certificate) = self.tls.root_certificate {
-            builder = builder
-                .tls_built_in_root_certs(false)
-                .add_root_certificate(certificate.reqwest);
+            builder = builder.tls_certs_only([certificate.reqwest]);
         }
         if let Some(identity) = self.tls.client_identity {
             builder = builder.identity(identity.reqwest).https_only(true);

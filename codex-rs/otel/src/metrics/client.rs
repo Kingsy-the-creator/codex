@@ -20,6 +20,7 @@ use opentelemetry::metrics::Meter;
 use opentelemetry::metrics::MeterProvider as _;
 use opentelemetry_otlp::OTEL_EXPORTER_OTLP_METRICS_TIMEOUT;
 use opentelemetry_otlp::Protocol;
+use opentelemetry_otlp::RetryPolicy;
 use opentelemetry_otlp::WithExportConfig;
 use opentelemetry_otlp::WithHttpConfig;
 use opentelemetry_otlp::WithTonicConfig;
@@ -688,6 +689,9 @@ fn build_otlp_metric_exporter(
 
             opentelemetry_otlp::MetricExporter::builder()
                 .with_tonic()
+                // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                // default, which can overrun the bounded telemetry shutdown.
+                .with_retry_policy(RetryPolicy::disabled())
                 .with_endpoint(endpoint)
                 .with_temporality(temporality)
                 .with_metadata(MetadataMap::from_headers(header_map))
@@ -710,6 +714,9 @@ fn build_otlp_metric_exporter(
 
             let mut exporter_builder = opentelemetry_otlp::MetricExporter::builder()
                 .with_http()
+                // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                // default, which can overrun the bounded telemetry shutdown.
+                .with_retry_policy(RetryPolicy::disabled())
                 .with_endpoint(endpoint)
                 .with_temporality(temporality)
                 .with_protocol(protocol)

@@ -19,6 +19,7 @@ use opentelemetry_otlp::LogExporter;
 use opentelemetry_otlp::OTEL_EXPORTER_OTLP_LOGS_TIMEOUT;
 use opentelemetry_otlp::OTEL_EXPORTER_OTLP_TRACES_TIMEOUT;
 use opentelemetry_otlp::Protocol;
+use opentelemetry_otlp::RetryPolicy;
 use opentelemetry_otlp::SpanExporter;
 use opentelemetry_otlp::WithExportConfig;
 use opentelemetry_otlp::WithHttpConfig;
@@ -481,6 +482,9 @@ fn build_logger(
 
             let exporter = LogExporter::builder()
                 .with_tonic()
+                // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                // default, which can overrun the bounded telemetry shutdown.
+                .with_retry_policy(RetryPolicy::disabled())
                 .with_endpoint(endpoint)
                 .with_metadata(MetadataMap::from_headers(header_map))
                 .with_tls_config(tls_config)
@@ -506,6 +510,9 @@ fn build_logger(
 
             let mut exporter_builder = LogExporter::builder()
                 .with_http()
+                // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                // default, which can overrun the bounded telemetry shutdown.
+                .with_retry_policy(RetryPolicy::disabled())
                 .with_endpoint(endpoint)
                 .with_protocol(protocol)
                 .with_headers(headers);
@@ -563,6 +570,9 @@ fn build_tracer_provider(
 
             SpanExporter::builder()
                 .with_tonic()
+                // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                // default, which can overrun the bounded telemetry shutdown.
+                .with_retry_policy(RetryPolicy::disabled())
                 .with_endpoint(endpoint)
                 .with_metadata(MetadataMap::from_headers(header_map))
                 .with_tls_config(tls_config)
@@ -584,6 +594,9 @@ fn build_tracer_provider(
 
                 let mut exporter_builder = SpanExporter::builder()
                     .with_http()
+                    // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                    // default, which can overrun the bounded telemetry shutdown.
+                    .with_retry_policy(RetryPolicy::disabled())
                     .with_endpoint(endpoint)
                     .with_protocol(protocol)
                     .with_headers(headers);
@@ -616,6 +629,9 @@ fn build_tracer_provider(
 
             let mut exporter_builder = SpanExporter::builder()
                 .with_http()
+                // Keep the single export attempt of opentelemetry-otlp 0.31; 0.33 retries by
+                // default, which can overrun the bounded telemetry shutdown.
+                .with_retry_policy(RetryPolicy::disabled())
                 .with_endpoint(endpoint)
                 .with_protocol(protocol)
                 .with_headers(headers);
