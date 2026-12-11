@@ -336,7 +336,11 @@ fn decode_jwt_claims(token: &str, shared_secret: &[u8]) -> Result<JwtClaims, Web
     validation.validate_nbf = false;
     validation.validate_aud = false;
 
-    decode::<JwtClaims>(token, &DecodingKey::from_secret(shared_secret), &validation)
+    // jsonwebtoken 12 rejects empty HMAC keys; policy loading already enforces a
+    // minimum secret length, so this only fails for a hand-built policy.
+    let decoding_key = DecodingKey::from_secret(shared_secret)
+        .map_err(|_| unauthorized("invalid websocket jwt"))?;
+    decode::<JwtClaims>(token, &decoding_key, &validation)
         .map(|token_data| token_data.claims)
         .map_err(|_| unauthorized("invalid websocket jwt"))
 }

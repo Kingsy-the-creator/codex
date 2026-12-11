@@ -77,7 +77,7 @@ async fn exec_server_websocket_auth_gates_rpc_connections() -> Result<()> {
                     jsonwebtoken::encode(
                         &jsonwebtoken::Header::new(jsonwebtoken::Algorithm::HS256),
                         &json!({"exp": now + 300, "iss": "test-issuer", "aud": "test-executor"}),
-                        &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes()),
+                        &jsonwebtoken::EncodingKey::from_secret(secret.as_bytes())?,
                     )?
                 }
             };
