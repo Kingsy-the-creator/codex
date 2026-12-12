@@ -11,8 +11,8 @@
     }
   },
   "required": [
-    "beforeTurnId",
-    "threadId"
+    "threadId",
+    "beforeTurnId"
   ],
   "title": "ThreadRevertParams",
   "type": "object"

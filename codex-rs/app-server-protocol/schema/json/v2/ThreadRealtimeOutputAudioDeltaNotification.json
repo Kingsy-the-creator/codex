@@ -15,17 +15,18 @@
         },
         "numChannels": {
           "format": "uint16",
-          "minimum": 0.0,
+          "maximum": 65535,
+          "minimum": 0,
           "type": "integer"
         },
         "sampleRate": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "samplesPerChannel": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -34,8 +35,8 @@
       },
       "required": [
         "data",
-        "numChannels",
-        "sampleRate"
+        "sampleRate",
+        "numChannels"
       ],
       "type": "object"
     }
@@ -50,8 +51,8 @@
     }
   },
   "required": [
-    "audio",
-    "threadId"
+    "threadId",
+    "audio"
   ],
   "title": "ThreadRealtimeOutputAudioDeltaNotification",
   "type": "object"

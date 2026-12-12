@@ -14,7 +14,7 @@
         },
         "globScanMaxDepth": {
           "format": "uint",
-          "minimum": 1.0,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -83,7 +83,7 @@
     "ApplyPatchApprovalParams": {
       "properties": {
         "callId": {
-          "description": "Use to correlate this with [codex_protocol::protocol::PatchApplyBeginEvent] and [codex_protocol::protocol::PatchApplyEndEvent].",
+          "description": "Use to correlate this with [codex_protocol::protocol::PatchApplyBeginEvent]\nand [codex_protocol::protocol::PatchApplyEndEvent].",
           "type": "string"
         },
         "conversationId": {
@@ -96,7 +96,7 @@
           "type": "object"
         },
         "grantRoot": {
-          "description": "When set, the agent is asking the user to allow writes under this root for the remainder of the session (unclear if this is honored today).",
+          "description": "When set, the agent is asking the user to allow writes under this root\nfor the remainder of the session (unclear if this is honored today).",
           "type": [
             "string",
             "null"
@@ -111,8 +111,8 @@
         }
       },
       "required": [
-        "callId",
         "conversationId",
+        "callId",
         "fileChanges"
       ],
       "type": "object"
@@ -123,7 +123,7 @@
     "ChatgptAuthTokensRefreshParams": {
       "properties": {
         "previousAccountId": {
-          "description": "Workspace/account identifier that Codex was previously using.\n\nClients that manage multiple accounts/workspaces can use this as a hint to refresh the token for the correct workspace.\n\nThis may be `null` when the prior auth state did not include a workspace identifier (`chatgpt_account_id`).",
+          "description": "Workspace/account identifier that Codex was previously using.\n\nClients that manage multiple accounts/workspaces can use this as a hint\nto refresh the token for the correct workspace.\n\nThis may be `null` when the prior auth state did not include a workspace\nidentifier (`chatgpt_account_id`).",
           "type": [
             "string",
             "null"
@@ -171,10 +171,10 @@
             }
           },
           "required": [
+            "type",
             "command",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "ReadCommandAction",
           "type": "object"
@@ -199,8 +199,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "ListFilesCommandAction",
           "type": "object"
@@ -231,8 +231,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "SearchCommandAction",
           "type": "object"
@@ -251,8 +251,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "UnknownCommandAction",
           "type": "object"
@@ -269,7 +269,7 @@
           "type": "string"
         },
         {
-          "description": "User approved the command and future prompts in the same session-scoped approval cache should run without prompting.",
+          "description": "User approved the command and future prompts in the same session-scoped\napproval cache should run without prompting.",
           "enum": [
             "acceptForSession"
           ],
@@ -277,7 +277,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "User approved the command, and wants to apply the proposed execpolicy amendment so future matching commands can run without prompting.",
+          "description": "User approved the command, and wants to apply the proposed execpolicy amendment so future\nmatching commands can run without prompting.",
           "properties": {
             "acceptWithExecpolicyAmendment": {
               "properties": {
@@ -349,7 +349,7 @@
           "type": "string"
         },
         {
-          "description": "A managed checkpoint requiring a fresh human decision. Only `accept`, `decline`, and `cancel` are valid. Requires the `requiredHumanApproval` initialize capability. This prompt does not itself start a command execution item.",
+          "description": "A managed checkpoint requiring a fresh human decision. Only `accept`, `decline`, and\n`cancel` are valid. Requires the `requiredHumanApproval` initialize capability.\nThis prompt does not itself start a command execution item.",
           "enum": [
             "humanCommand"
           ],
@@ -360,7 +360,7 @@
     "CommandExecutionRequestApprovalParams": {
       "properties": {
         "approvalId": {
-          "description": "Unique identifier for this specific approval callback.\n\nFor regular shell/unified_exec approvals, this is null.\n\nFor zsh-exec-bridge subcommand approvals, multiple callbacks can belong to one parent `itemId`, so `approvalId` is a distinct opaque callback id (a UUID) used to disambiguate routing. Stdin approvals also use a distinct callback id; inspect `kind` to distinguish them.",
+          "description": "Unique identifier for this specific approval callback.\n\nFor regular shell/unified_exec approvals, this is null.\n\nFor zsh-exec-bridge subcommand approvals, multiple callbacks can belong to\none parent `itemId`, so `approvalId` is a distinct opaque callback id\n(a UUID) used to disambiguate routing.\nStdin approvals also use a distinct callback id; inspect `kind` to distinguish them.",
           "type": [
             "string",
             "null"
@@ -465,10 +465,10 @@
         }
       },
       "required": [
-        "itemId",
-        "startedAtMs",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "startedAtMs"
       ],
       "type": "object"
     },
@@ -495,11 +495,11 @@
         }
       },
       "required": [
-        "arguments",
-        "callId",
         "threadId",
+        "turnId",
+        "callId",
         "tool",
-        "turnId"
+        "arguments"
       ],
       "type": "object"
     },
@@ -513,7 +513,7 @@
           ]
         },
         "callId": {
-          "description": "Use to correlate this with [codex_protocol::protocol::ExecCommandBeginEvent] and [codex_protocol::protocol::ExecCommandEndEvent].",
+          "description": "Use to correlate this with [codex_protocol::protocol::ExecCommandBeginEvent]\nand [codex_protocol::protocol::ExecCommandEndEvent].",
           "type": "string"
         },
         "command": {
@@ -542,9 +542,9 @@
         }
       },
       "required": [
+        "conversationId",
         "callId",
         "command",
-        "conversationId",
         "cwd",
         "parsedCmd"
       ],
@@ -566,8 +566,8 @@
             }
           },
           "required": [
-            "content",
-            "type"
+            "type",
+            "content"
           ],
           "title": "AddFileChange",
           "type": "object"
@@ -586,8 +586,8 @@
             }
           },
           "required": [
-            "content",
-            "type"
+            "type",
+            "content"
           ],
           "title": "DeleteFileChange",
           "type": "object"
@@ -623,7 +623,7 @@
     "FileChangeRequestApprovalParams": {
       "properties": {
         "grantRoot": {
-          "description": "[UNSTABLE] When set, the agent is asking the user to allow writes under this root for the remainder of the session (unclear if this is honored today).",
+          "description": "[UNSTABLE] When set, the agent is asking the user to allow writes under this root\nfor the remainder of the session (unclear if this is honored today).",
           "type": [
             "string",
             "null"
@@ -652,10 +652,10 @@
         }
       },
       "required": [
-        "itemId",
-        "startedAtMs",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "startedAtMs"
       ],
       "type": "object"
     },
@@ -683,8 +683,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "PathFileSystemPath",
           "type": "object"
@@ -703,8 +703,8 @@
             }
           },
           "required": [
-            "pattern",
-            "type"
+            "type",
+            "pattern"
           ],
           "title": "GlobPatternFileSystemPath",
           "type": "object"
@@ -741,8 +741,8 @@
         }
       },
       "required": [
-        "access",
-        "path"
+        "path",
+        "access"
       ],
       "type": "object"
     },
@@ -978,8 +978,8 @@
         }
       },
       "required": [
-        "enum",
-        "type"
+        "type",
+        "enum"
       ],
       "type": "object"
     },
@@ -1069,7 +1069,7 @@
     },
     "McpElicitationSchema": {
       "additionalProperties": false,
-      "description": "Typed form schema for MCP `elicitation/create` requests.\n\nThis matches the `requestedSchema` shape from the MCP 2025-11-25 `ElicitRequestFormParams` schema.",
+      "description": "Typed form schema for MCP `elicitation/create` requests.\n\nThis matches the `requestedSchema` shape from the MCP 2025-11-25\n`ElicitRequestFormParams` schema.",
       "properties": {
         "$schema": {
           "type": [
@@ -1097,8 +1097,8 @@
         }
       },
       "required": [
-        "properties",
-        "type"
+        "type",
+        "properties"
       ],
       "type": "object"
     },
@@ -1148,7 +1148,7 @@
         },
         "maxLength": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1156,7 +1156,7 @@
         },
         "minLength": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1221,7 +1221,7 @@
         },
         "maxItems": {
           "format": "uint64",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1229,7 +1229,7 @@
         },
         "minItems": {
           "format": "uint64",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1246,8 +1246,8 @@
         }
       },
       "required": [
-        "items",
-        "type"
+        "type",
+        "items"
       ],
       "type": "object"
     },
@@ -1283,8 +1283,8 @@
         }
       },
       "required": [
-        "oneOf",
-        "type"
+        "type",
+        "oneOf"
       ],
       "type": "object"
     },
@@ -1302,8 +1302,8 @@
         }
       },
       "required": [
-        "enum",
-        "type"
+        "type",
+        "enum"
       ],
       "type": "object"
     },
@@ -1330,7 +1330,7 @@
         },
         "maxItems": {
           "format": "uint64",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1338,7 +1338,7 @@
         },
         "minItems": {
           "format": "uint64",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1355,8 +1355,8 @@
         }
       },
       "required": [
-        "items",
-        "type"
+        "type",
+        "items"
       ],
       "type": "object"
     },
@@ -1392,8 +1392,8 @@
         }
       },
       "required": [
-        "enum",
-        "type"
+        "type",
+        "enum"
       ],
       "type": "object"
     },
@@ -1416,8 +1416,8 @@
             }
           },
           "required": [
-            "message",
             "mode",
+            "message",
             "requestedSchema"
           ],
           "type": "object"
@@ -1437,8 +1437,8 @@
             "requestedSchema": true
           },
           "required": [
-            "message",
             "mode",
+            "message",
             "requestedSchema"
           ],
           "type": "object"
@@ -1458,8 +1458,8 @@
             "requestedSchema": true
           },
           "required": [
-            "message",
             "mode",
+            "message",
             "requestedSchema"
           ],
           "type": "object"
@@ -1484,10 +1484,10 @@
             }
           },
           "required": [
-            "elicitationId",
-            "message",
             "mode",
-            "url"
+            "message",
+            "url",
+            "elicitationId"
           ],
           "type": "object"
         }
@@ -1500,7 +1500,7 @@
           "type": "string"
         },
         "turnId": {
-          "description": "Active Codex turn when this elicitation was observed, if app-server could correlate one.\n\nThis is nullable because MCP models elicitation as a standalone server-to-client request identified by the MCP server request id. It may be triggered during a turn, but turn context is app-server correlation rather than part of the protocol identity of the elicitation itself.",
+          "description": "Active Codex turn when this elicitation was observed, if app-server could correlate one.\n\nThis is nullable because MCP models elicitation as a standalone server-to-client request\nidentified by the MCP server request id. It may be triggered during a turn, but turn\ncontext is app-server correlation rather than part of the protocol identity of the\nelicitation itself.",
           "type": [
             "string",
             "null"
@@ -1508,8 +1508,8 @@
         }
       },
       "required": [
-        "serverName",
-        "threadId"
+        "threadId",
+        "serverName"
       ],
       "type": "object"
     },
@@ -1547,8 +1547,8 @@
         }
       },
       "required": [
-        "action",
-        "host"
+        "host",
+        "action"
       ],
       "type": "object"
     },
@@ -1570,7 +1570,7 @@
               "type": "string"
             },
             "path": {
-              "description": "(Best effort) Path to the file being read by the command. When possible, this is an absolute path, though when relative, it should be resolved against the `cwd`` that will be used to run the command to derive the absolute path.",
+              "description": "(Best effort) Path to the file being read by the command. When\npossible, this is an absolute path, though when relative, it should\nbe resolved against the `cwd`` that will be used to run the command\nto derive the absolute path.",
               "type": "string"
             },
             "type": {
@@ -1582,10 +1582,10 @@
             }
           },
           "required": [
+            "type",
             "cmd",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "ReadParsedCommand",
           "type": "object"
@@ -1610,8 +1610,8 @@
             }
           },
           "required": [
-            "cmd",
-            "type"
+            "type",
+            "cmd"
           ],
           "title": "ListFilesParsedCommand",
           "type": "object"
@@ -1642,8 +1642,8 @@
             }
           },
           "required": [
-            "cmd",
-            "type"
+            "type",
+            "cmd"
           ],
           "title": "SearchParsedCommand",
           "type": "object"
@@ -1662,8 +1662,8 @@
             }
           },
           "required": [
-            "cmd",
-            "type"
+            "type",
+            "cmd"
           ],
           "title": "UnknownParsedCommand",
           "type": "object"
@@ -1707,12 +1707,12 @@
         }
       },
       "required": [
-        "cwd",
-        "itemId",
-        "permissions",
-        "startedAtMs",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "startedAtMs",
+        "cwd",
+        "permissions"
       ],
       "type": "object"
     },
@@ -1767,8 +1767,8 @@
         }
       },
       "required": [
-        "description",
-        "label"
+        "label",
+        "description"
       ],
       "type": "object"
     },
@@ -1779,7 +1779,7 @@
           "default": null,
           "description": "@deprecated Use `isBlocking` to decide whether the request should block.",
           "format": "uint64",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1805,11 +1805,11 @@
         }
       },
       "required": [
-        "isBlocking",
+        "threadId",
+        "turnId",
         "itemId",
         "questions",
-        "threadId",
-        "turnId"
+        "isBlocking"
       ],
       "type": "object"
     },
@@ -1844,8 +1844,8 @@
         }
       },
       "required": [
-        "header",
         "id",
+        "header",
         "question"
       ],
       "type": "object"
@@ -1854,7 +1854,7 @@
   "description": "Request initiated from the server and sent to the client.",
   "oneOf": [
     {
-      "description": "NEW APIs Sent when approval is requested for a specific command execution. This request is used for Turns started via turn/start.",
+      "description": "NEW APIs\nSent when approval is requested for a specific command execution.\nThis request is used for Turns started via turn/start.",
       "properties": {
         "id": {
           "$ref": "#/definitions/RequestId"
@@ -1871,15 +1871,15 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Item/commandExecution/requestApprovalRequest",
       "type": "object"
     },
     {
-      "description": "Sent when approval is requested for a specific file change. This request is used for Turns started via turn/start.",
+      "description": "Sent when approval is requested for a specific file change.\nThis request is used for Turns started via turn/start.",
       "properties": {
         "id": {
           "$ref": "#/definitions/RequestId"
@@ -1896,8 +1896,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Item/fileChange/requestApprovalRequest",
@@ -1921,8 +1921,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Item/tool/requestUserInputRequest",
@@ -1946,8 +1946,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "McpServer/elicitation/requestRequest",
@@ -1971,8 +1971,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Item/permissions/requestApprovalRequest",
@@ -1996,8 +1996,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Item/tool/callRequest",
@@ -2020,8 +2020,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Account/chatgptAuthTokens/refreshRequest",
@@ -2045,15 +2045,15 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "Attestation/generateRequest",
       "type": "object"
     },
     {
-      "description": "DEPRECATED APIs below Request to approve a patch. This request is used for Turns started via the legacy APIs (i.e. SendUserTurn, SendUserMessage).",
+      "description": "DEPRECATED APIs below\nRequest to approve a patch.\nThis request is used for Turns started via the legacy APIs (i.e. SendUserTurn, SendUserMessage).",
       "properties": {
         "id": {
           "$ref": "#/definitions/RequestId"
@@ -2070,15 +2070,15 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "ApplyPatchApprovalRequest",
       "type": "object"
     },
     {
-      "description": "Request to exec a command. This request is used for Turns started via the legacy APIs (i.e. SendUserTurn, SendUserMessage).",
+      "description": "Request to exec a command.\nThis request is used for Turns started via the legacy APIs (i.e. SendUserTurn, SendUserMessage).",
       "properties": {
         "id": {
           "$ref": "#/definitions/RequestId"
@@ -2095,8 +2095,8 @@
         }
       },
       "required": [
-        "id",
         "method",
+        "id",
         "params"
       ],
       "title": "ExecCommandApprovalRequest",

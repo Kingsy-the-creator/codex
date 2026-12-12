@@ -716,6 +716,8 @@ impl From<codex_protocol::protocol::SandboxPolicy> for SandboxPolicy {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema, TS)]
 #[serde(transparent)]
+// schemars 0.8 always inlined transparent types; keep that shape.
+#[schemars(inline)]
 #[ts(type = "Array<string>", export_to = "v2/")]
 pub struct ExecPolicyAmendment {
     pub command: Vec<String>,

@@ -30,10 +30,10 @@
         }
       },
       "required": [
-        "completedAtMs",
-        "failures",
         "importId",
-        "successes"
+        "completedAtMs",
+        "successes",
+        "failures"
       ],
       "type": "object"
     },
@@ -74,8 +74,8 @@
         }
       },
       "required": [
-        "failureStage",
         "itemType",
+        "failureStage",
         "message"
       ],
       "type": "object"
@@ -139,7 +139,7 @@
         },
         "sessionCount": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "source": {
@@ -175,8 +175,8 @@
     }
   },
   "required": [
-    "connectors",
-    "data"
+    "data",
+    "connectors"
   ],
   "title": "ExternalAgentConfigImportHistoriesReadResponse",
   "type": "object"

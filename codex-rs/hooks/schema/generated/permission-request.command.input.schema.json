@@ -52,15 +52,15 @@
     }
   },
   "required": [
+    "session_id",
+    "turn_id",
+    "transcript_path",
     "cwd",
     "hook_event_name",
     "model",
     "permission_mode",
-    "session_id",
-    "tool_input",
     "tool_name",
-    "transcript_path",
-    "turn_id"
+    "tool_input"
   ],
   "title": "permission-request.command.input",
   "type": "object"

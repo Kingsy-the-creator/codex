@@ -12,8 +12,8 @@
         }
       },
       "required": [
-        "description",
-        "label"
+        "label",
+        "description"
       ],
       "type": "object"
     },
@@ -48,8 +48,8 @@
         }
       },
       "required": [
-        "header",
         "id",
+        "header",
         "question"
       ],
       "type": "object"
@@ -61,7 +61,7 @@
       "default": null,
       "description": "@deprecated Use `isBlocking` to decide whether the request should block.",
       "format": "uint64",
-      "minimum": 0.0,
+      "minimum": 0,
       "type": [
         "integer",
         "null"
@@ -87,11 +87,11 @@
     }
   },
   "required": [
-    "isBlocking",
+    "threadId",
+    "turnId",
     "itemId",
     "questions",
-    "threadId",
-    "turnId"
+    "isBlocking"
   ],
   "title": "ToolRequestUserInputParams",
   "type": "object"

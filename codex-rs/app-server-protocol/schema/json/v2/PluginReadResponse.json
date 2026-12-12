@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "AbsolutePathBuf": {
-      "description": "A path that is guaranteed to be absolute and normalized (though it is not guaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set using [AbsolutePathBufGuard::new]. If no base path is set, the deserialization will fail unless the path being deserialized is already absolute.",
+      "description": "A path that is guaranteed to be absolute and normalized (though it is not\nguaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set\nusing [AbsolutePathBufGuard::new]. If no base path is set, the\ndeserialization will fail unless the path being deserialized is already\nabsolute.",
       "type": "string"
     },
     "AppSummary": {
@@ -95,9 +95,9 @@
         }
       },
       "required": [
-        "materializedAppIds",
+        "templateId",
         "name",
-        "templateId"
+        "materializedAppIds"
       ],
       "type": "object"
     },
@@ -146,7 +146,7 @@
           "type": "string"
         },
         {
-          "description": "Plugin-service currently sends `\"ENABLED\"` for available remote plugins. Codex app-server exposes `\"AVAILABLE\"` in its API; the alias keeps decoding compatible with that upstream response.",
+          "description": "Plugin-service currently sends `\"ENABLED\"` for available remote plugins.\nCodex app-server exposes `\"AVAILABLE\"` in its API; the alias keeps\ndecoding compatible with that upstream response.",
           "enum": [
             "AVAILABLE"
           ],
@@ -237,13 +237,13 @@
         }
       },
       "required": [
-        "appTemplates",
-        "apps",
-        "hooks",
         "marketplaceName",
-        "mcpServers",
+        "summary",
         "skills",
-        "summary"
+        "hooks",
+        "apps",
+        "appTemplates",
+        "mcpServers"
       ],
       "type": "object"
     },
@@ -266,8 +266,8 @@
         }
       },
       "required": [
-        "eventName",
-        "key"
+        "key",
+        "eventName"
       ],
       "type": "object"
     },
@@ -325,7 +325,7 @@
           ]
         },
         "defaultPrompt": {
-          "description": "Starter prompts for the plugin. Capped at 3 entries with a maximum of 512 characters per entry.",
+          "description": "Starter prompts for the plugin. Capped at 3 entries with a maximum of\n512 characters per entry.",
           "items": {
             "type": "string"
           },
@@ -429,8 +429,8 @@
       },
       "required": [
         "capabilities",
-        "screenshotUrls",
-        "screenshots"
+        "screenshots",
+        "screenshotUrls"
       ],
       "type": "object"
     },
@@ -521,10 +521,10 @@
         }
       },
       "required": [
-        "name",
-        "principalId",
         "principalType",
-        "role"
+        "principalId",
+        "role",
+        "name"
       ],
       "type": "object"
     },
@@ -560,8 +560,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalPluginSource",
           "type": "object"
@@ -632,14 +632,14 @@
             }
           },
           "required": [
-            "package",
-            "type"
+            "type",
+            "package"
           ],
           "title": "NpmPluginSource",
           "type": "object"
         },
         {
-          "description": "The plugin is available in the remote catalog. Download metadata is kept server-side and is not exposed through the app-server API.",
+          "description": "The plugin is available in the remote catalog. Download metadata is\nkept server-side and is not exposed through the app-server API.",
           "properties": {
             "type": {
               "enum": [
@@ -791,13 +791,13 @@
         }
       },
       "required": [
-        "authPolicy",
-        "enabled",
         "id",
-        "installPolicy",
-        "installed",
         "name",
-        "source"
+        "source",
+        "installed",
+        "enabled",
+        "installPolicy",
+        "authPolicy"
       ],
       "type": "object"
     },
@@ -816,7 +816,7 @@
             },
             "intervalHours": {
               "format": "uint32",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": "integer"
             },
             "type": {
@@ -828,8 +828,8 @@
             }
           },
           "required": [
-            "intervalHours",
-            "type"
+            "type",
+            "intervalHours"
           ],
           "title": "HourlyScheduledTaskSchedule",
           "type": "object"
@@ -848,8 +848,8 @@
             }
           },
           "required": [
-            "time",
-            "type"
+            "type",
+            "time"
           ],
           "title": "DailyScheduledTaskSchedule",
           "type": "object"
@@ -868,8 +868,8 @@
             }
           },
           "required": [
-            "time",
-            "type"
+            "type",
+            "time"
           ],
           "title": "WeekdaysScheduledTaskSchedule",
           "type": "object"
@@ -894,9 +894,9 @@
             }
           },
           "required": [
+            "type",
             "days",
-            "time",
-            "type"
+            "time"
           ],
           "title": "WeeklyScheduledTaskSchedule",
           "type": "object"
@@ -1040,9 +1040,9 @@
         }
       },
       "required": [
+        "name",
         "description",
-        "enabled",
-        "name"
+        "enabled"
       ],
       "type": "object"
     }

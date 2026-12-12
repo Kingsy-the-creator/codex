@@ -1,5 +1,6 @@
 use codex_api::SearchCommands;
-use schemars::r#gen::SchemaSettings;
+use codex_protocol::schema_transforms::OmitNullFromOptionalProperties;
+use schemars::generate::SchemaSettings;
 use serde_json::Map;
 use serde_json::Value;
 
@@ -9,7 +10,9 @@ pub(crate) fn commands_schema(supports_literature_search: bool) -> Value {
     let schema = SchemaSettings::draft2019_09()
         .with(|settings| {
             settings.inline_subschemas = true;
-            settings.option_add_null_type = false;
+            settings
+                .transforms
+                .push(Box::new(OmitNullFromOptionalProperties));
         })
         .into_generator()
         .into_root_schema_for::<SearchCommands>();

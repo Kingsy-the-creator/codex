@@ -415,6 +415,8 @@ pub struct NetworkMitmInjectedHeaderToml {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema)]
 #[serde(transparent)]
+// schemars 0.8 always inlined transparent types; keep that shape.
+#[schemars(inline)]
 struct MitmHookBodyConfigSchema(pub serde_json::Value);
 
 impl<'de> Deserialize<'de> for NetworkMitmToml {

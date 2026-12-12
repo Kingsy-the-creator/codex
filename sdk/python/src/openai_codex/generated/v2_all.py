@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 from pydantic import BaseModel, ConfigDict, Field, RootModel
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Dict, Literal
 from enum import Enum
 
 
@@ -17,7 +17,7 @@ class AbsolutePathBuf(RootModel[str]):
     root: Annotated[
         str,
         Field(
-            description="A path that is guaranteed to be absolute and normalized (though it is not guaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set using [AbsolutePathBufGuard::new]. If no base path is set, the deserialization will fail unless the path being deserialized is already absolute."
+            description="A path that is guaranteed to be absolute and normalized (though it is not\nguaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set\nusing [AbsolutePathBufGuard::new]. If no base path is set, the\ndeserialization will fail unless the path being deserialized is already\nabsolute."
         ),
     ]
 
@@ -102,13 +102,13 @@ class ActivePermissionProfile(BaseModel):
     extends: Annotated[
         str | None,
         Field(
-            description="Parent profile identifier from the selected permissions profile's `extends` setting, when present."
+            description="Parent profile identifier from the selected permissions profile's\n`extends` setting, when present."
         ),
     ] = None
     id: Annotated[
         str,
         Field(
-            description="Identifier from `default_permissions` or the implicit built-in default, such as `:workspace` or a user-defined `[permissions.<id>]` profile."
+            description="Identifier from `default_permissions` or the implicit built-in default,\nsuch as `:workspace` or a user-defined `[permissions.<id>]` profile."
         ),
     ]
 
@@ -222,12 +222,6 @@ class AppBranding(BaseModel):
     website: str | None = None
 
 
-class AppLinksConfig(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-
-
 class AppReview(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -287,10 +281,8 @@ class AppToolSummary(BaseModel):
     title: str | None = None
 
 
-class AppToolsConfig(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
+class AppToolsConfig(RootModel[dict[str, AppToolConfig]]):
+    root: dict[str, AppToolConfig]
 
 
 class ApprovalsReviewer(Enum):
@@ -318,7 +310,7 @@ class AppsInstalledParams(BaseModel):
         bool | None,
         Field(
             alias="forceRefresh",
-            description="When true and Apps are permitted, refresh and publish the hosted connector runtime tool snapshot first.",
+            description="When true and Apps are permitted, refresh and publish the hosted connector runtime tool\nsnapshot first.",
         ),
     ] = None
     thread_id: Annotated[
@@ -365,7 +357,7 @@ class AppsReadParams(BaseModel):
         list[str],
         Field(
             alias="appIds",
-            description="App ids to read. The server accepts at most 100 ids and deduplicates repeated ids while preserving their first-request order.",
+            description="App ids to read. The server accepts at most 100 ids and deduplicates repeated ids while\npreserving their first-request order.",
         ),
     ]
     include_tools: Annotated[
@@ -587,7 +579,7 @@ class HttpConnectionFailed(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0)] = None
+    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0, le=65535)] = None
 
 
 class HttpConnectionFailedCodexErrorInfo(BaseModel):
@@ -602,7 +594,7 @@ class ResponseStreamConnectionFailed(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0)] = None
+    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0, le=65535)] = None
 
 
 class ResponseStreamConnectionFailedCodexErrorInfo(BaseModel):
@@ -619,7 +611,7 @@ class ResponseStreamDisconnected(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0)] = None
+    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0, le=65535)] = None
 
 
 class ResponseStreamDisconnectedCodexErrorInfo(BaseModel):
@@ -636,7 +628,7 @@ class ResponseTooManyFailedAttempts(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0)] = None
+    http_status_code: Annotated[int | None, Field(alias="httpStatusCode", ge=0, le=65535)] = None
 
 
 class ResponseTooManyFailedAttemptsCodexErrorInfo(BaseModel):
@@ -745,8 +737,8 @@ class CommandExecTerminalSize(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    cols: Annotated[int, Field(description="Terminal width in character cells.", ge=0)]
-    rows: Annotated[int, Field(description="Terminal height in character cells.", ge=0)]
+    cols: Annotated[int, Field(description="Terminal width in character cells.", ge=0, le=65535)]
+    rows: Annotated[int, Field(description="Terminal height in character cells.", ge=0, le=65535)]
 
 
 class CommandExecTerminateParams(BaseModel):
@@ -757,7 +749,7 @@ class CommandExecTerminateParams(BaseModel):
         str,
         Field(
             alias="processId",
-            description="Client-supplied, connection-scoped `processId` from the original `command/exec` request.",
+            description="Client-supplied, connection-scoped `processId` from the original\n`command/exec` request.",
         ),
     ]
 
@@ -786,7 +778,7 @@ class CommandExecWriteParams(BaseModel):
         str,
         Field(
             alias="processId",
-            description="Client-supplied, connection-scoped `processId` from the original `command/exec` request.",
+            description="Client-supplied, connection-scoped `processId` from the original\n`command/exec` request.",
         ),
     ]
 
@@ -898,7 +890,7 @@ class SystemConfigLayerSource(BaseModel):
     file: Annotated[
         AbsolutePathBuf,
         Field(
-            description="This is the path to the system config.toml file, though it is not guaranteed to exist."
+            description="This is the path to the system config.toml file, though it is not\nguaranteed to exist."
         ),
     ]
     type: Annotated[Literal["system"], Field(title="SystemConfigLayerSourceType")]
@@ -912,7 +904,7 @@ class EnterpriseManagedConfigLayerSource(BaseModel):
     name: Annotated[
         str,
         Field(
-            description="Admin-facing name for the delivered layer. This is surfaced in diagnostics so users know which cloud layer needs administrator attention."
+            description="Admin-facing name for the delivered layer. This is surfaced in\ndiagnostics so users know which cloud layer needs administrator\nattention."
         ),
     ]
     type: Annotated[
@@ -927,13 +919,13 @@ class UserConfigLayerSource(BaseModel):
     file: Annotated[
         AbsolutePathBuf,
         Field(
-            description="This is the path to the user's config.toml file, though it is not guaranteed to exist."
+            description="This is the path to the user's config.toml file, though it is not\nguaranteed to exist."
         ),
     ]
     profile: Annotated[
         str | None,
         Field(
-            description="Name of the selected profile-v2 config layered on top of the base user config, when this layer represents one."
+            description="Name of the selected profile-v2 config layered on top of the base\nuser config, when this layer represents one."
         ),
     ] = None
     type: Annotated[Literal["user"], Field(title="UserConfigLayerSourceType")]
@@ -1008,7 +1000,7 @@ class ConfigReadParams(BaseModel):
     cwd: Annotated[
         str | None,
         Field(
-            description="Optional working directory to resolve project config layers. If specified, return the effective config as seen from that directory (i.e., including any project layers between `cwd` and the project/repo root)."
+            description="Optional working directory to resolve project config layers. If specified,\nreturn the effective config as seen from that directory (i.e., including any\nproject layers between `cwd` and the project/repo root)."
         ),
     ] = None
     include_layers: Annotated[bool | None, Field(alias="includeLayers")] = None
@@ -1022,7 +1014,7 @@ class CommandConfiguredHookHandler(BaseModel):
         int | None,
         Field(
             alias="additionalContextLimit",
-            description="Approximate token threshold for spilling this hook's `additionalContext` to disk. `null` uses 2,500 tokens; `0` disables spilling for this hook. The threshold is evaluated against the original context; a spilled preview also includes recovery metadata.",
+            description="Approximate token threshold for spilling this hook's `additionalContext` to disk.\n`null` uses 2,500 tokens; `0` disables spilling for this hook. The threshold is\nevaluated against the original context; a spilled preview also includes recovery\nmetadata.",
             ge=0,
         ),
     ] = None
@@ -1114,14 +1106,14 @@ class ConsumeAccountRateLimitResetCreditParams(BaseModel):
         str | None,
         Field(
             alias="creditId",
-            description="Opaque reset-credit identifier to redeem. When omitted, the backend selects the next available credit.",
+            description="Opaque reset-credit identifier to redeem. When omitted, the backend selects the next\navailable credit.",
         ),
     ] = None
     idempotency_key: Annotated[
         str,
         Field(
             alias="idempotencyKey",
-            description="Identifies one logical reset attempt. A UUID is recommended; reuse the same value when retrying that attempt.",
+            description="Identifies one logical reset attempt. A UUID is recommended; reuse the same value when\nretrying that attempt.",
         ),
     ]
 
@@ -1326,7 +1318,7 @@ class ExperimentalFeatureEnablementSetParams(BaseModel):
     enablement: Annotated[
         dict[str, bool],
         Field(
-            description="Process-wide runtime feature enablement keyed by canonical feature name.\n\nOnly named features are updated. Omitted features are left unchanged. Send an empty map for a no-op."
+            description="Process-wide runtime feature enablement keyed by canonical feature name.\n\nOnly named features are updated. Omitted features are left unchanged.\nSend an empty map for a no-op."
         ),
     ]
 
@@ -1355,7 +1347,7 @@ class ExperimentalFeatureListParams(BaseModel):
         str | None,
         Field(
             alias="threadId",
-            description="Optional loaded thread id. Pass this when showing feature state for an existing thread so enablement is computed from that thread's refreshed config, including project-local config for the thread's cwd.",
+            description="Optional loaded thread id. Pass this when showing feature state for an\nexisting thread so enablement is computed from that thread's refreshed\nconfig, including project-local config for the thread's cwd.",
         ),
     ] = None
 
@@ -1409,7 +1401,7 @@ class ExternalAgentConfigDetectParams(BaseModel):
     source: Annotated[
         str | None,
         Field(
-            description="Deprecated field retained for compatibility. This field is ignored; use `migrationSource` to select the migration source."
+            description="Deprecated field retained for compatibility. This field is ignored; use `migrationSource`\nto select the migration source."
         ),
     ] = None
 
@@ -1477,7 +1469,7 @@ class FeedbackUploadResponse(BaseModel):
         str | None,
         Field(
             alias="promptHash",
-            description="Whitespace-normalized SHA-256 of the session base instructions, matching the uploaded `prompt_hash` tag. Does not include later developer messages. Null when the reported rollout has no prompt metadata.",
+            description="Whitespace-normalized SHA-256 of the session base instructions, matching the\nuploaded `prompt_hash` tag. Does not include later developer messages.\nNull when the reported rollout has no prompt metadata.",
         ),
     ] = None
     thread_id: Annotated[str, Field(alias="threadId")]
@@ -1926,7 +1918,7 @@ class GetAccountParams(BaseModel):
         bool | None,
         Field(
             alias="refreshToken",
-            description="When `true`, requests a proactive token refresh before returning.\n\nIn managed auth mode this triggers the normal refresh-token flow. In external auth mode this flag is ignored. Clients should refresh tokens themselves and call `account/login/start` with `chatgptAuthTokens`.",
+            description="When `true`, requests a proactive token refresh before returning.\n\nIn managed auth mode this triggers the normal refresh-token flow. In\nexternal auth mode this flag is ignored. Clients should refresh tokens\nthemselves and call `account/login/start` with `chatgptAuthTokens`.",
         ),
     ] = None
 
@@ -1939,14 +1931,14 @@ class GetAccountRateLimitsParams(BaseModel):
         bool | None,
         Field(
             alias="excludeResetCreditDetails",
-            description="Skip the separate reset-credit detail lookup for background usage polls. The usage response still includes the available count; omitted/false preserves detailed reads.",
+            description="Skip the separate reset-credit detail lookup for background usage polls. The usage\nresponse still includes the available count; omitted/false preserves detailed reads.",
         ),
     ] = None
     supports_luna_reserve: Annotated[
         bool | None,
         Field(
             alias="supportsLunaReserve",
-            description="The client supports automatic Luna Reserve fallback. For eligible ChatGPT CLI users, allow the backend to record experiment exposure after ordinary usage is blocked.",
+            description="The client supports automatic Luna Reserve fallback. For eligible ChatGPT CLI users,\nallow the backend to record experiment exposure after ordinary usage is blocked.",
         ),
     ] = None
 
@@ -2212,7 +2204,7 @@ class InitializeCapabilities(BaseModel):
         bool | None,
         Field(
             alias="explicitGatewayOauth",
-            description="Use explicit gateway OAuth login instead of automatic browser authorization. Applies to this app-server's gateway runtime; later connections cannot undo it.",
+            description="Use explicit gateway OAuth login instead of automatic browser authorization.\nApplies to this app-server's gateway runtime; later connections cannot undo it.",
         ),
     ] = None
     extensions: Annotated[
@@ -2230,7 +2222,7 @@ class InitializeCapabilities(BaseModel):
         list[str] | None,
         Field(
             alias="optOutNotificationMethods",
-            description="Exact notification method names that should be suppressed for this connection (for example `thread/started`).",
+            description="Exact notification method names that should be suppressed for this\nconnection (for example `thread/started`).",
         ),
     ] = None
     request_attestation: Annotated[
@@ -2244,7 +2236,7 @@ class InitializeCapabilities(BaseModel):
         bool | None,
         Field(
             alias="requiredHumanApproval",
-            description="Present `humanCommand` approvals to a person and return only a one-time decision. Requires `experimentalApi`. Pending requests can be replayed to compatible clients.",
+            description="Present `humanCommand` approvals to a person and return only a one-time decision.\nRequires `experimentalApi`. Pending requests can be replayed to compatible clients.",
         ),
     ] = None
 
@@ -2270,13 +2262,13 @@ class InstalledApp(BaseModel):
     callable: Annotated[
         bool,
         Field(
-            description="Whether the connector is enabled and has a non-synthetic, model-visible tool allowed by effective MCP and app/tool policy in the committed runtime snapshot."
+            description="Whether the connector is enabled and has a non-synthetic, model-visible tool allowed by\neffective MCP and app/tool policy in the committed runtime snapshot."
         ),
     ]
     enabled: Annotated[
         bool,
         Field(
-            description="Effective enabled state after applying global, workspace, local, and managed configuration at read time."
+            description="Effective enabled state after applying global, workspace, local, and managed configuration\nat read time."
         ),
     ]
     id: str
@@ -2284,7 +2276,7 @@ class InstalledApp(BaseModel):
         str | None,
         Field(
             alias="runtimeName",
-            description="Best-effort name carried by the runtime tool catalog. Canonical app metadata remains owned by `app/read`.",
+            description="Best-effort name carried by the runtime tool catalog. Canonical app metadata remains owned\nby `app/read`.",
         ),
     ] = None
 
@@ -2347,7 +2339,7 @@ class ChatgptAuthTokensLoginAccountParams(BaseModel):
         str,
         Field(
             alias="accessToken",
-            description="Access token (JWT) supplied by the client. This token is used for backend API requests and email extraction.",
+            description="Access token (JWT) supplied by the client.\nThis token is used for backend API requests and email extraction.",
         ),
     ]
     chatgpt_account_id: Annotated[
@@ -2361,7 +2353,7 @@ class ChatgptAuthTokensLoginAccountParams(BaseModel):
         str | None,
         Field(
             alias="chatgptPlanType",
-            description="Optional plan type supplied by the client.\n\nWhen `null`, Codex attempts to derive the plan type from access-token claims. If unavailable, the plan defaults to `unknown`.",
+            description="Optional plan type supplied by the client.\n\nWhen `null`, Codex attempts to derive the plan type from access-token\nclaims. If unavailable, the plan defaults to `unknown`.",
         ),
     ] = None
     type: Annotated[
@@ -2722,7 +2714,7 @@ class McpServerOauthLoginResponse(BaseModel):
         str | None,
         Field(
             alias="loginId",
-            description="Identifies this login attempt across the response and completion notification. Older servers omit this field; current servers always return it.",
+            description="Identifies this login attempt across the response and completion notification.\nOlder servers omit this field; current servers always return it.",
         ),
     ] = None
 
@@ -3041,6 +3033,7 @@ class ModelVerificationNotification(BaseModel):
 
 
 class MultiAgentModeValue(Enum):
+    none = "none"
     explicit_request_only = "explicitRequestOnly"
     proactive = "proactive"
 
@@ -3057,7 +3050,7 @@ class MultiAgentMode(RootModel[MultiAgentModeValue | CustomMultiAgentMode]):
     root: Annotated[
         MultiAgentModeValue | CustomMultiAgentMode,
         Field(
-            description="Controls the effective multi-agent delegation instructions for a turn. `custom` means the configured mode hint defines the policy instead of a built-in policy."
+            description="Controls the effective multi-agent delegation instructions for a turn. `custom` means the\nconfigured mode hint defines the policy instead of a built-in policy."
         ),
     ]
 
@@ -3120,12 +3113,12 @@ class NetworkRequirements(BaseModel):
         dict[str, Any] | None, Field(description="Canonical managed network permission map.")
     ] = None
     enabled: bool | None = None
-    http_port: Annotated[int | None, Field(alias="httpPort", ge=0)] = None
+    http_port: Annotated[int | None, Field(alias="httpPort", ge=0, le=65535)] = None
     managed_allowed_domains_only: Annotated[
         bool | None,
         Field(
             alias="managedAllowedDomainsOnly",
-            description="When true, only managed allowlist entries are respected while managed network enforcement is active.",
+            description="When true, only managed allowlist entries are respected while managed\nnetwork enforcement is active.",
         ),
     ] = None
     review_domains: Annotated[
@@ -3135,7 +3128,7 @@ class NetworkRequirements(BaseModel):
             description="Host patterns routed to network approval before ordinary allow rules.",
         ),
     ] = None
-    socks_port: Annotated[int | None, Field(alias="socksPort", ge=0)] = None
+    socks_port: Annotated[int | None, Field(alias="socksPort", ge=0, le=65535)] = None
     unix_sockets: Annotated[
         dict[str, Any] | None,
         Field(alias="unixSockets", description="Canonical managed unix socket permission map."),
@@ -3386,7 +3379,7 @@ class PluginInstalledParams(BaseModel):
         list[str] | None,
         Field(
             alias="installSuggestionPluginNames",
-            description="Additional uninstalled plugin names that should be returned when present locally. This is used by mention surfaces that intentionally expose install entrypoints.",
+            description="Additional uninstalled plugin names that should be returned when present locally.\nThis is used by mention surfaces that intentionally expose install entrypoints.",
         ),
     ] = None
 
@@ -3415,7 +3408,7 @@ class PluginInterface(BaseModel):
         list[str] | None,
         Field(
             alias="defaultPrompt",
-            description="Starter prompts for the plugin. Capped at 3 entries with a maximum of 512 characters per entry.",
+            description="Starter prompts for the plugin. Capped at 3 entries with a maximum of\n512 characters per entry.",
         ),
     ] = None
     developer_name: Annotated[str | None, Field(alias="developerName")] = None
@@ -3472,7 +3465,7 @@ class PluginListParams(BaseModel):
     cwds: Annotated[
         list[AbsolutePathBuf] | None,
         Field(
-            description="Optional working directories used to discover repo marketplaces. When omitted, only home-scoped marketplaces and the official curated marketplace are considered."
+            description="Optional working directories used to discover repo marketplaces. When omitted,\nonly home-scoped marketplaces and the official curated marketplace are considered."
         ),
     ] = None
     force_refetch: Annotated[
@@ -3486,7 +3479,7 @@ class PluginListParams(BaseModel):
         list[PluginListMarketplaceKind] | None,
         Field(
             alias="marketplaceKinds",
-            description="Optional marketplace kind filter. When omitted, only local marketplaces are queried, plus the default remote catalog when enabled by feature flag.",
+            description="Optional marketplace kind filter. When omitted, only local marketplaces are queried, plus\nthe default remote catalog when enabled by feature flag.",
         ),
     ] = None
 
@@ -3539,14 +3532,14 @@ class PluginReconcileResponse(BaseModel):
         list[PluginReconcileChangedPlugin],
         Field(
             alias="changedPlugins",
-            description="Plugins affected by bundle changes, enablement changes, or removals. Installed-state changes compare against the previous cached snapshot, including cached reinstalls. Removal hints survive cache cleanup failures; unchanged plugins are omitted.",
+            description="Plugins affected by bundle changes, enablement changes, or removals.\nInstalled-state changes compare against the previous cached snapshot, including\ncached reinstalls. Removal hints survive cache cleanup failures; unchanged plugins are omitted.",
         ),
     ]
     failed_materialization_remote_plugin_ids: Annotated[
         list[str],
         Field(
             alias="failedMaterializationRemotePluginIds",
-            description="Subset of failures for which the requested bundle could not be materialized. A previously cached version may still be available.",
+            description="Subset of failures for which the requested bundle could not be materialized.\nA previously cached version may still be available.",
         ),
     ]
     failed_remote_plugin_ids: Annotated[
@@ -3736,7 +3729,7 @@ class ProcessExitedNotification(BaseModel):
         bool | None,
         Field(
             alias="outputDrainTimedOut",
-            description="Whether output collection hit its post-exit deadline before seeing EOF or reaching the requested byte cap on either stream. Older servers omit this field.",
+            description="Whether output collection hit its post-exit deadline before seeing EOF or reaching the\nrequested byte cap on either stream. Older servers omit this field.",
         ),
     ] = None
     process_handle: Annotated[
@@ -3756,7 +3749,7 @@ class ProcessExitedNotification(BaseModel):
         bool,
         Field(
             alias="stderrCapReached",
-            description="Whether stderr reached `outputBytesCap`.\n\nIn streaming mode, stderr is empty and cap state is also reported on the final stderr `process/outputDelta` notification.",
+            description="Whether stderr reached `outputBytesCap`.\n\nIn streaming mode, stderr is empty and cap state is also reported on the\nfinal stderr `process/outputDelta` notification.",
         ),
     ]
     stdout: Annotated[
@@ -3769,7 +3762,7 @@ class ProcessExitedNotification(BaseModel):
         bool,
         Field(
             alias="stdoutCapReached",
-            description="Whether stdout reached `outputBytesCap`.\n\nIn streaming mode, stdout is empty and cap state is also reported on the final stdout `process/outputDelta` notification.",
+            description="Whether stdout reached `outputBytesCap`.\n\nIn streaming mode, stdout is empty and cap state is also reported on the\nfinal stdout `process/outputDelta` notification.",
         ),
     ]
 
@@ -3783,8 +3776,8 @@ class ProcessTerminalSize(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    cols: Annotated[int, Field(description="Terminal width in character cells.", ge=0)]
-    rows: Annotated[int, Field(description="Terminal height in character cells.", ge=0)]
+    cols: Annotated[int, Field(description="Terminal width in character cells.", ge=0, le=65535)]
+    rows: Annotated[int, Field(description="Terminal height in character cells.", ge=0, le=65535)]
 
 
 class ProjectChangeType(Enum):
@@ -4086,7 +4079,7 @@ class ReasoningSummary(RootModel[ReasoningSummaryValue | Literal["none"]]):
     root: Annotated[
         ReasoningSummaryValue | Literal["none"],
         Field(
-            description="A summary of the reasoning performed by the model. This can be useful for debugging and understanding the model's reasoning process. See https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries"
+            description="A summary of the reasoning performed by the model. This can be useful for\ndebugging and understanding the model's reasoning process.\nSee https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries"
         ),
     ]
 
@@ -4228,7 +4221,12 @@ class AdditionalToolsResponseItem(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     role: str
     tools: list[Any]
     type: Annotated[Literal["additional_tools"], Field(title="AdditionalToolsResponseItemType")]
@@ -4240,7 +4238,12 @@ class AgentMessageResponseItem(BaseModel):
     )
     author: str
     content: list[AgentMessageInputContent]
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     recipient: str
     type: Annotated[Literal["agent_message"], Field(title="AgentMessageResponseItemType")]
@@ -4252,7 +4255,12 @@ class ReasoningResponseItem(BaseModel):
     )
     content: list[ReasoningItemContent] | None = None
     encrypted_content: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     summary: list[ReasoningItemReasoningSummary]
     type: Annotated[Literal["reasoning"], Field(title="ReasoningResponseItemType")]
@@ -4282,7 +4290,12 @@ class FunctionCallResponseItem(BaseModel):
     call_id: str
     encrypted_content: str | None = None
     encrypted_function_args: list[str] | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     name: str
     namespace: str | None = None
@@ -4298,7 +4311,12 @@ class ToolSearchCallResponseItem(BaseModel):
     call_id: str | None = None
     encrypted_content: str | None = None
     execution: str
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     status: str | None = None
     type: Annotated[Literal["tool_search_call"], Field(title="ToolSearchCallResponseItemType")]
@@ -4310,7 +4328,12 @@ class CustomToolCallResponseItem(BaseModel):
     )
     call_id: str
     encrypted_content: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     input: str
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     name: str
@@ -4325,7 +4348,12 @@ class ToolSearchOutputResponseItem(BaseModel):
     )
     call_id: str | None = None
     execution: str
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     status: str
     tools: list[Any]
@@ -4337,7 +4365,12 @@ class ImageGenerationCallResponseItem(BaseModel):
         populate_by_name=True,
     )
     encrypted_content: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     result: str
     revised_prompt: str | None = None
@@ -4352,7 +4385,12 @@ class CompactionResponseItem(BaseModel):
         populate_by_name=True,
     )
     encrypted_content: str
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     type: Annotated[Literal["compaction"], Field(title="CompactionResponseItemType")]
 
@@ -4369,7 +4407,12 @@ class ContextCompactionResponseItem(BaseModel):
         populate_by_name=True,
     )
     encrypted_content: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     type: Annotated[Literal["context_compaction"], Field(title="ContextCompactionResponseItemType")]
 
@@ -6075,7 +6118,7 @@ class ThreadItemsListParams(BaseModel):
     cursor: Annotated[
         ThreadItemsListCursor | None,
         Field(
-            description="Opaque continuation cursor or an exclusive item anchor in the requested visible turn. An item anchor requires a non-empty `turnId`; ascending (the default) returns items after it, and descending returns items before it. Continue with the returned string cursor."
+            description="Opaque continuation cursor or an exclusive item anchor in the requested visible turn.\nAn item anchor requires a non-empty `turnId`; ascending (the default) returns items\nafter it, and descending returns items before it. Continue with the returned string cursor."
         ),
     ] = None
     defer_output: Annotated[
@@ -6130,7 +6173,7 @@ class ThreadLoadedListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. if None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nif None, there are no more items to return.",
         ),
     ] = None
 
@@ -6147,20 +6190,20 @@ class ThreadMetadataGitInfoUpdateParams(BaseModel):
     branch: Annotated[
         str | None,
         Field(
-            description="Omit to leave the stored branch unchanged, set to `null` to clear it, or provide a non-empty string to replace it."
+            description="Omit to leave the stored branch unchanged, set to `null` to clear it,\nor provide a non-empty string to replace it."
         ),
     ] = None
     origin_url: Annotated[
         str | None,
         Field(
             alias="originUrl",
-            description="Omit to leave the stored origin URL unchanged, set to `null` to clear it, or provide a non-empty string to replace it.",
+            description="Omit to leave the stored origin URL unchanged, set to `null` to clear it,\nor provide a non-empty string to replace it.",
         ),
     ] = None
     sha: Annotated[
         str | None,
         Field(
-            description="Omit to leave the stored commit unchanged, set to `null` to clear it, or provide a non-empty string to replace it."
+            description="Omit to leave the stored commit unchanged, set to `null` to clear it,\nor provide a non-empty string to replace it."
         ),
     ] = None
 
@@ -6173,7 +6216,7 @@ class ThreadMetadataUpdateParams(BaseModel):
         ThreadMetadataGitInfoUpdateParams | None,
         Field(
             alias="gitInfo",
-            description="Patch the stored Git metadata for this thread. Omit a field to leave it unchanged, set it to `null` to clear it, or provide a string to replace the stored value.",
+            description="Patch the stored Git metadata for this thread.\nOmit a field to leave it unchanged, set it to `null` to clear it, or\nprovide a string to replace the stored value.",
         ),
     ] = None
     thread_id: Annotated[str, Field(alias="threadId")]
@@ -6240,7 +6283,7 @@ class ThreadReadParams(BaseModel):
         bool | None,
         Field(
             alias="includeTurns",
-            description="When true, include turns and their items from rollout history. Full-history hydration is deprecated for paginated threads; prefer a metadata-only read and page with `thread/turns/list` and `thread/items/list`.",
+            description="When true, include turns and their items from rollout history.\nFull-history hydration is deprecated for paginated threads; prefer a\nmetadata-only read and page with `thread/turns/list` and\n`thread/items/list`.",
         ),
     ] = None
     thread_id: Annotated[str, Field(alias="threadId")]
@@ -6272,7 +6315,7 @@ class ThreadRealtimeAudioChunk(BaseModel):
     )
     data: str
     item_id: Annotated[str | None, Field(alias="itemId")] = None
-    num_channels: Annotated[int, Field(alias="numChannels", ge=0)]
+    num_channels: Annotated[int, Field(alias="numChannels", ge=0, le=65535)]
     sample_rate: Annotated[int, Field(alias="sampleRate", ge=0)]
     samples_per_channel: Annotated[int | None, Field(alias="samplesPerChannel", ge=0)] = None
 
@@ -6366,9 +6409,9 @@ class BemItemPromotedThreadRealtimeItem(BaseModel):
     )
     id: str
     realtime_session_id: Annotated[str, Field(alias="realtimeSessionId")]
-    item_id: str
+    item_id: Annotated[str, Field(alias="itemId")]
     presentation: ThreadRealtimeBemItemPresentation
-    turn_id: str
+    turn_id: Annotated[str, Field(alias="turnId")]
     type: Annotated[
         Literal["bemItemPromoted"], Field(title="BemItemPromotedThreadRealtimeItemType")
     ]
@@ -6426,7 +6469,7 @@ class WebrtcThreadRealtimeStartTransport(BaseModel):
     sdp: Annotated[
         str,
         Field(
-            description="SDP offer generated by a WebRTC RTCPeerConnection after configuring audio and the realtime events data channel."
+            description="SDP offer generated by a WebRTC RTCPeerConnection after configuring audio and the\nrealtime events data channel."
         ),
     ]
     type: Annotated[Literal["webrtc"], Field(title="WebrtcThreadRealtimeStartTransportType")]
@@ -6504,7 +6547,7 @@ class ThreadResumeParams(BaseModel):
         ApprovalsReviewer | None,
         Field(
             alias="approvalsReviewer",
-            description="Override where approval requests are routed for review on this thread and subsequent turns.",
+            description="Override where approval requests are routed for review on this thread\nand subsequent turns.",
         ),
     ] = None
     base_instructions: Annotated[str | None, Field(alias="baseInstructions")] = None
@@ -6515,7 +6558,7 @@ class ThreadResumeParams(BaseModel):
         bool | None,
         Field(
             alias="excludeTurns",
-            description="When true, return only thread metadata and live-resume state without populating `thread.turns`. This is useful when the client plans to call `thread/turns/list` immediately after resuming. Full-history hydration is deprecated for paginated threads; use this with `thread/turns/list` and `thread/items/list` instead.",
+            description="When true, return only thread metadata and live-resume state without\npopulating `thread.turns`. This is useful when the client plans to call\n`thread/turns/list` immediately after resuming. Full-history hydration\nis deprecated for paginated threads; use this with `thread/turns/list`\nand `thread/items/list` instead.",
         ),
     ] = None
     model: Annotated[
@@ -6525,7 +6568,7 @@ class ThreadResumeParams(BaseModel):
     personality: Annotated[
         Personality | None,
         Field(
-            description="@deprecated `friendly` and `pragmatic` no longer select a style. Changing this does not rewrite the thread's existing instructions."
+            description="@deprecated `friendly` and `pragmatic` no longer select a style.\nChanging this does not rewrite the thread's existing instructions."
         ),
     ] = None
     sandbox: SandboxMode | None = None
@@ -6692,7 +6735,7 @@ class ThreadShellCommandParams(BaseModel):
     command: Annotated[
         str,
         Field(
-            description="Shell command string evaluated by the thread's configured shell. Unlike `command/exec`, this intentionally preserves shell syntax such as pipes, redirects, and quoting. This runs unsandboxed with full access rather than inheriting the thread sandbox policy."
+            description="Shell command string evaluated by the thread's configured shell.\nUnlike `command/exec`, this intentionally preserves shell syntax\nsuch as pipes, redirects, and quoting. This runs unsandboxed with full\naccess rather than inheriting the thread sandbox policy."
         ),
     ]
     thread_id: Annotated[str, Field(alias="threadId")]
@@ -6700,7 +6743,7 @@ class ThreadShellCommandParams(BaseModel):
         int | None,
         Field(
             alias="timeoutMs",
-            description="Maximum execution time in milliseconds. Defaults to one hour when omitted or null. Must be non-negative; zero requests an immediate timeout, not unlimited execution. Does not affect the immediate RPC acknowledgement.",
+            description="Maximum execution time in milliseconds. Defaults to one hour when omitted\nor null. Must be non-negative; zero requests an immediate timeout, not\nunlimited execution. Does not affect the immediate RPC acknowledgement.",
         ),
     ] = None
 
@@ -6801,8 +6844,8 @@ class TurnStartedThreadTimelineEntry(BaseModel):
         populate_by_name=True,
     )
     position: Annotated[int, Field(ge=0)]
-    started_at: int | None = None
-    turn_id: str
+    started_at: Annotated[int | None, Field(alias="startedAt")] = None
+    turn_id: Annotated[str, Field(alias="turnId")]
     type: Annotated[Literal["turnStarted"], Field(title="TurnStartedThreadTimelineEntryType")]
 
 
@@ -7322,32 +7365,16 @@ class AdditionalContextEntry(BaseModel):
     value: str
 
 
-class AppConfig(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-    approvals_reviewer: ApprovalsReviewer | None = None
-    default_tools_approval_mode: AppToolApproval | None = None
-    default_tools_enabled: bool | None = None
-    destructive_enabled: bool | None = None
-    enabled: bool | None = True
-    links: Annotated[
-        AppLinksConfig | None, Field(description="Per-account approval settings keyed by link ID.")
-    ] = None
-    omit_tools_from: Annotated[
-        list[ToolExposureSurface] | None,
-        Field(description="Additional model-facing surfaces omitted for this connector's tools."),
-    ] = None
-    open_world_enabled: bool | None = None
-    tools: AppToolsConfig | None = None
-
-
 class AppLinkConfig(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
     approvals_reviewer: ApprovalsReviewer | None = None
     default_tools_approval_mode: AppToolApproval | None = None
+
+
+class AppLinksConfig(RootModel[dict[str, AppLinkConfig]]):
+    root: dict[str, AppLinkConfig]
 
 
 class AppMetadata(BaseModel):
@@ -7407,13 +7434,6 @@ class ApplicationStorageRequirements(BaseModel):
     projectless_workspace_root: Annotated[
         LegacyAppPathString | None, Field(alias="projectlessWorkspaceRoot")
     ] = None
-
-
-class AppsConfig(BaseModel):
-    model_config = ConfigDict(
-        populate_by_name=True,
-    )
-    field_default: Annotated[AppsDefaultConfig | None, Field(alias="_default")] = None
 
 
 class AppsInstalledResponse(BaseModel):
@@ -8383,7 +8403,7 @@ class CodexErrorInfo(
         | ActiveTurnNotSteerableCodexErrorInfo
         | dict[str, Any],
         Field(
-            description="This translation layer make sure that we expose codex error code in camel case.\n\nWhen an upstream HTTP status is available (for example, from the Responses API or a provider), it is forwarded in `httpStatusCode` on the relevant `codexErrorInfo` variant."
+            description="This translation layer make sure that we expose codex error code in camel case.\n\nWhen an upstream HTTP status is available (for example, from the Responses API or a provider),\nit is forwarded in `httpStatusCode` on the relevant `codexErrorInfo` variant."
         ),
     ]
 
@@ -8440,7 +8460,7 @@ class CommandExecOutputDeltaNotification(BaseModel):
         bool,
         Field(
             alias="capReached",
-            description="`true` on the final streamed chunk for a stream when `outputBytesCap` truncated later output on that stream.",
+            description="`true` on the final streamed chunk for a stream when `outputBytesCap`\ntruncated later output on that stream.",
         ),
     ]
     delta_base64: Annotated[
@@ -8450,7 +8470,7 @@ class CommandExecOutputDeltaNotification(BaseModel):
         str,
         Field(
             alias="processId",
-            description="Client-supplied, connection-scoped `processId` from the original `command/exec` request.",
+            description="Client-supplied, connection-scoped `processId` from the original\n`command/exec` request.",
         ),
     ]
     stream: Annotated[CommandExecOutputStream, Field(description="Output stream for this chunk.")]
@@ -8483,14 +8503,14 @@ class CommandExecParams(BaseModel):
     env: Annotated[
         dict[str, Any] | None,
         Field(
-            description="Optional environment overrides merged into the server-computed environment.\n\nMatching names override inherited values. Set a key to `null` to unset an inherited variable."
+            description="Optional environment overrides merged into the server-computed\nenvironment.\n\nMatching names override inherited values. Set a key to `null` to unset\nan inherited variable."
         ),
     ] = None
     output_bytes_cap: Annotated[
         int | None,
         Field(
             alias="outputBytesCap",
-            description="Optional per-stream stdout/stderr capture cap in bytes.\n\nWhen omitted, the server default applies. Cannot be combined with `disableOutputCap`.",
+            description="Optional per-stream stdout/stderr capture cap in bytes.\n\nWhen omitted, the server default applies. Cannot be combined with\n`disableOutputCap`.",
             ge=0,
         ),
     ] = None
@@ -8498,20 +8518,20 @@ class CommandExecParams(BaseModel):
         str | None,
         Field(
             alias="processId",
-            description="Optional client-supplied, connection-scoped process id.\n\nRequired for `tty`, `streamStdin`, `streamStdoutStderr`, and follow-up `command/exec/write`, `command/exec/resize`, and `command/exec/terminate` calls. When omitted, buffered execution gets an internal id that is not exposed to the client.",
+            description="Optional client-supplied, connection-scoped process id.\n\nRequired for `tty`, `streamStdin`, `streamStdoutStderr`, and follow-up\n`command/exec/write`, `command/exec/resize`, and\n`command/exec/terminate` calls. When omitted, buffered execution gets an\ninternal id that is not exposed to the client.",
         ),
     ] = None
     sandbox_policy: Annotated[
         SandboxPolicy | None,
         Field(
             alias="sandboxPolicy",
-            description="Optional sandbox policy for this command.\n\nUses the same shape as thread/turn execution sandbox configuration and defaults to the user's configured policy when omitted. Cannot be combined with `permissionProfile`.",
+            description="Optional sandbox policy for this command.\n\nUses the same shape as thread/turn execution sandbox configuration and\ndefaults to the user's configured policy when omitted. Cannot be\ncombined with `permissionProfile`.",
         ),
     ] = None
     size: Annotated[
         CommandExecTerminalSize | None,
         Field(
-            description="Optional initial PTY size in character cells. Only valid when `tty` is true."
+            description="Optional initial PTY size in character cells. Only valid when `tty` is\ntrue."
         ),
     ] = None
     stream_stdin: Annotated[
@@ -8525,14 +8545,14 @@ class CommandExecParams(BaseModel):
         bool | None,
         Field(
             alias="streamStdoutStderr",
-            description="Stream stdout/stderr via `command/exec/outputDelta` notifications.\n\nStreamed bytes are not duplicated into the final response and require a client-supplied `processId`.",
+            description="Stream stdout/stderr via `command/exec/outputDelta` notifications.\n\nStreamed bytes are not duplicated into the final response and require a\nclient-supplied `processId`.",
         ),
     ] = None
     timeout_ms: Annotated[
         int | None,
         Field(
             alias="timeoutMs",
-            description="Optional timeout in milliseconds.\n\nWhen omitted, the server default applies. Cannot be combined with `disableTimeout`.",
+            description="Optional timeout in milliseconds.\n\nWhen omitted, the server default applies. Cannot be combined with\n`disableTimeout`.",
         ),
     ] = None
     tty: Annotated[
@@ -8551,7 +8571,7 @@ class CommandExecResizeParams(BaseModel):
         str,
         Field(
             alias="processId",
-            description="Client-supplied, connection-scoped `processId` from the original `command/exec` request.",
+            description="Client-supplied, connection-scoped `processId` from the original\n`command/exec` request.",
         ),
     ]
     size: Annotated[CommandExecTerminalSize, Field(description="New PTY size in character cells.")]
@@ -8692,7 +8712,7 @@ class ExperimentalFeature(BaseModel):
     announcement: Annotated[
         str | None,
         Field(
-            description="Announcement copy shown to users when the feature is introduced. Null when this feature is not in beta."
+            description="Announcement copy shown to users when the feature is introduced.\nNull when this feature is not in beta."
         ),
     ] = None
     default_enabled: Annotated[
@@ -8702,14 +8722,14 @@ class ExperimentalFeature(BaseModel):
     description: Annotated[
         str | None,
         Field(
-            description="Short summary describing what the feature does. Null when this feature is not in beta."
+            description="Short summary describing what the feature does.\nNull when this feature is not in beta."
         ),
     ] = None
     display_name: Annotated[
         str | None,
         Field(
             alias="displayName",
-            description="User-facing display name shown in the experimental features UI. Null when this feature is not in beta.",
+            description="User-facing display name shown in the experimental features UI.\nNull when this feature is not in beta.",
         ),
     ] = None
     enabled: Annotated[
@@ -8730,7 +8750,7 @@ class ExperimentalFeatureListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nIf None, there are no more items to return.",
         ),
     ] = None
 
@@ -8814,7 +8834,7 @@ class FeedbackSaveParams(BaseModel):
         LegacyAppPathString,
         Field(
             alias="savePath",
-            description="Absolute, previously unused ZIP path on the app-server host. The caller owns this file, including after a disconnected RPC.",
+            description="Absolute, previously unused ZIP path on the app-server host.\nThe caller owns this file, including after a disconnected RPC.",
         ),
     ]
     tags: dict[str, Any] | None = None
@@ -8928,7 +8948,7 @@ class FunctionCallOutputContentItem(
         | InputAudioFunctionCallOutputContentItem
         | EncryptedContentFunctionCallOutputContentItem,
         Field(
-            description="Responses API compatible content items that can be returned by a tool call. This is a subset of ContentItem with the types we support as function call outputs."
+            description="Responses API compatible content items that can be returned by a tool call.\nThis is a subset of ContentItem with the types we support as function call outputs."
         ),
     ]
 
@@ -9034,7 +9054,7 @@ class NetworkAccessGuardianApprovalReviewAction(BaseModel):
         populate_by_name=True,
     )
     host: str
-    port: Annotated[int, Field(ge=0)]
+    port: Annotated[int, Field(ge=0, le=65535)]
     protocol: NetworkApprovalProtocol
     target: str
     type: Annotated[
@@ -9050,7 +9070,7 @@ class HookMetadata1(BaseModel):
         int | None,
         Field(
             alias="additionalContextLimit",
-            description="Configured `additionalContext` spill threshold. `null` uses 2,500 tokens; `0` disables spilling.",
+            description="Configured `additionalContext` spill threshold.\n`null` uses 2,500 tokens; `0` disables spilling.",
             ge=0,
         ),
     ] = None
@@ -9087,7 +9107,7 @@ class HookMetadata2(BaseModel):
         int | None,
         Field(
             alias="additionalContextLimit",
-            description="Configured `additionalContext` spill threshold. `null` uses 2,500 tokens; `0` disables spilling.",
+            description="Configured `additionalContext` spill threshold.\n`null` uses 2,500 tokens; `0` disables spilling.",
             ge=0,
         ),
     ] = None
@@ -9124,7 +9144,7 @@ class PromptHookMetadata(BaseModel):
         int | None,
         Field(
             alias="additionalContextLimit",
-            description="Configured `additionalContext` spill threshold. `null` uses 2,500 tokens; `0` disables spilling.",
+            description="Configured `additionalContext` spill threshold.\n`null` uses 2,500 tokens; `0` disables spilling.",
             ge=0,
         ),
     ] = None
@@ -9159,7 +9179,7 @@ class AgentHookMetadata(BaseModel):
         int | None,
         Field(
             alias="additionalContextLimit",
-            description="Configured `additionalContext` spill threshold. `null` uses 2,500 tokens; `0` disables spilling.",
+            description="Configured `additionalContext` spill threshold.\n`null` uses 2,500 tokens; `0` disables spilling.",
             ge=0,
         ),
     ] = None
@@ -9256,7 +9276,7 @@ class ListMcpServerStatusParams(BaseModel):
     detail: Annotated[
         McpServerStatusDetail | None,
         Field(
-            description="Controls how much MCP inventory data to fetch for each server. Defaults to `Full` when omitted."
+            description="Controls how much MCP inventory data to fetch for each server.\nDefaults to `Full` when omitted."
         ),
     ] = None
     limit: Annotated[
@@ -9357,7 +9377,7 @@ class McpServerStatus(BaseModel):
         str | None,
         Field(
             alias="httpOrigin",
-            description="HTTP origin of the effective configured endpoint, including plugin servers. Excludes credentials, path, query, and fragment; null for non-HTTP transports.",
+            description="HTTP origin of the effective configured endpoint, including plugin servers.\nExcludes credentials, path, query, and fragment; null for non-HTTP transports.",
         ),
     ] = None
     name: str
@@ -9391,7 +9411,7 @@ class McpServerStatus(BaseModel):
         str | None,
         Field(
             alias="toolsError",
-            description="Tool discovery failed and no catalog was returned. Null when a catalog is returned, including cached or empty catalogs.",
+            description="Tool discovery failed and no catalog was returned.\nNull when a catalog is returned, including cached or empty catalogs.",
         ),
     ] = None
 
@@ -9521,7 +9541,7 @@ class ModelListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nIf None, there are no more items to return.",
         ),
     ] = None
 
@@ -9648,7 +9668,7 @@ class PermissionProfileListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nIf None, there are no more items to return.",
         ),
     ] = None
 
@@ -9697,7 +9717,7 @@ class ProcessOutputDeltaNotification(BaseModel):
         bool,
         Field(
             alias="capReached",
-            description="True on the final streamed chunk for this stream when output was truncated by `outputBytesCap`.",
+            description="True on the final streamed chunk for this stream when output was\ntruncated by `outputBytesCap`.",
         ),
     ]
     delta_base64: Annotated[
@@ -9793,7 +9813,7 @@ class RateLimitResetCreditsSummary(BaseModel):
     credits: Annotated[
         list[RateLimitResetCredit] | None,
         Field(
-            description="Detail rows for available reset credits, when the backend provides them.\n\n`null` means only `availableCount` is known, while an empty array means details were fetched and no available credits were returned. The backend may cap this list, so its length can be less than `availableCount`."
+            description="Detail rows for available reset credits, when the backend provides them.\n\n`null` means only `availableCount` is known, while an empty array means details were fetched\nand no available credits were returned. The backend may cap this list, so its length can be\nless than `availableCount`."
         ),
     ] = None
 
@@ -9847,7 +9867,12 @@ class MessageResponseItem(BaseModel):
     )
     content: list[ContentItem]
     encrypted_content: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     phase: MessagePhase | None = None
     role: str
@@ -9861,7 +9886,12 @@ class WebSearchCallResponseItem(BaseModel):
     )
     action: ResponsesApiWebSearchAction | None = None
     encrypted_content: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     status: str | None = None
     type: Annotated[Literal["web_search_call"], Field(title="WebSearchCallResponseItemType")]
@@ -9884,7 +9914,7 @@ class ReviewStartParams(BaseModel):
     delivery: Annotated[
         ReviewDelivery | None,
         Field(
-            description="Reviews run inline on the supplied thread. Omit this field or pass `inline`. To review on a separate thread, start a thread first and use its id."
+            description="Reviews run inline on the supplied thread. Omit this field or pass `inline`.\nTo review on a separate thread, start a thread first and use its id."
         ),
     ] = None
     target: ReviewTarget
@@ -10642,7 +10672,7 @@ class ThreadForkParams(BaseModel):
         ApprovalsReviewer | None,
         Field(
             alias="approvalsReviewer",
-            description="Override where approval requests are routed for review on this thread and subsequent turns.",
+            description="Override where approval requests are routed for review on this thread\nand subsequent turns.",
         ),
     ] = None
     base_instructions: Annotated[str | None, Field(alias="baseInstructions")] = None
@@ -10654,14 +10684,14 @@ class ThreadForkParams(BaseModel):
         bool | None,
         Field(
             alias="excludeTurns",
-            description="When true, return only thread metadata and live fork state without populating `thread.turns`. This is useful when the client plans to call `thread/turns/list` immediately after forking. Full-history hydration is deprecated for paginated threads; use this with `thread/turns/list` and `thread/items/list` instead.",
+            description="When true, return only thread metadata and live fork state without\npopulating `thread.turns`. This is useful when the client plans to call\n`thread/turns/list` immediately after forking. Full-history hydration\nis deprecated for paginated threads; use this with `thread/turns/list`\nand `thread/items/list` instead.",
         ),
     ] = None
     last_turn_id: Annotated[
         str | None,
         Field(
             alias="lastTurnId",
-            description="Optional last turn id to fork through, inclusive.\n\nWhen specified, turns after `last_turn_id` are omitted from the fork. The referenced turn cannot be in progress.",
+            description="Optional last turn id to fork through, inclusive.\n\nWhen specified, turns after `last_turn_id` are omitted from the fork.\nThe referenced turn cannot be in progress.",
         ),
     ] = None
     model: Annotated[
@@ -10810,7 +10840,7 @@ class CommandExecutionThreadItem(BaseModel):
         list[CommandAction],
         Field(
             alias="commandActions",
-            description="A best-effort parsing of the command to understand the action(s) it will perform. This returns a list of CommandAction objects because a single shell command may be composed of many commands piped together.",
+            description="A best-effort parsing of the command to understand the action(s) it will perform.\nThis returns a list of CommandAction objects because a single shell command may\nbe composed of many commands piped together.",
         ),
     ]
     completed_at_ms: Annotated[
@@ -10925,7 +10955,7 @@ class CollabAgentToolCallThreadItem(BaseModel):
         list[str],
         Field(
             alias="receiverThreadIds",
-            description="Thread ID of the receiving agent, when applicable. In case of spawn operation, this corresponds to the newly spawned agent.",
+            description="Thread ID of the receiving agent, when applicable. In case of spawn operation,\nthis corresponds to the newly spawned agent.",
         ),
     ]
     sender_thread_id: Annotated[
@@ -10967,7 +10997,7 @@ class WebSearchThreadItem(BaseModel):
     results: Annotated[
         list[Any] | None,
         Field(
-            description="Structured search results returned out-of-band by standalone web search.\n\nThese stay as opaque JSON at the extension/app-server boundary so new result fields and result types can pass through without a Codex release."
+            description="Structured search results returned out-of-band by standalone web search.\n\nThese stay as opaque JSON at the extension/app-server boundary so new\nresult fields and result types can pass through without a Codex release."
         ),
     ] = None
     started_at_ms: Annotated[
@@ -10987,7 +11017,7 @@ class ThreadListParams(BaseModel):
     archived: Annotated[
         bool | None,
         Field(
-            description="Optional archived filter; when set to true, only archived threads are returned. If false or null, only non-archived threads are returned."
+            description="Optional archived filter; when set to true, only archived threads are returned.\nIf false or null, only non-archived threads are returned."
         ),
     ] = None
     current_account_only: Annotated[
@@ -11003,14 +11033,14 @@ class ThreadListParams(BaseModel):
     cwd: Annotated[
         ThreadListCwdFilter | None,
         Field(
-            description="Optional cwd filter or filters; when set, only threads whose session cwd exactly matches one of these paths are returned."
+            description="Optional cwd filter or filters; when set, only threads whose session cwd\nexactly matches one of these paths are returned."
         ),
     ] = None
     excluded_thread_ids: Annotated[
         list[str] | None,
         Field(
             alias="excludedThreadIds",
-            description="Thread IDs to exclude before applying the result limit. Up to 100 entries; invalid IDs or a larger list are rejected, never truncated. Send the same exclusions on each page. Omitted, null, or empty means no exclusions.",
+            description="Thread IDs to exclude before applying the result limit. Up to 100\nentries; invalid IDs or a larger list are rejected, never truncated.\nSend the same exclusions on each page. Omitted, null, or empty means no exclusions.",
         ),
     ] = None
     limit: Annotated[
@@ -11021,13 +11051,13 @@ class ThreadListParams(BaseModel):
         list[str] | None,
         Field(
             alias="modelProviders",
-            description="Optional provider filter; when set, only sessions recorded under these providers are returned. When present but empty, includes all providers.",
+            description="Optional provider filter; when set, only sessions recorded under these\nproviders are returned. When present but empty, includes all providers.",
         ),
     ] = None
     originators: Annotated[
         list[str] | None,
         Field(
-            description="Optional originator allowlist, matching any supplied value exactly. Supported by hosted backends only; the local app-server rejects a nonempty list. Omitted or empty lists leave originators unrestricted."
+            description="Optional originator allowlist, matching any supplied value exactly.\nSupported by hosted backends only; the local app-server rejects a nonempty list.\nOmitted or empty lists leave originators unrestricted."
         ),
     ] = None
     search_term: Annotated[
@@ -11041,7 +11071,7 @@ class ThreadListParams(BaseModel):
         str | None,
         Field(
             alias="sectionId",
-            description="Omit to include every section, set to `null` for unsectioned threads, or provide a section ID to return only threads in that section.",
+            description="Omit to include every section, set to `null` for unsectioned threads,\nor provide a section ID to return only threads in that section.",
         ),
     ] = None
     sort_direction: Annotated[
@@ -11059,14 +11089,14 @@ class ThreadListParams(BaseModel):
         list[ThreadSourceKind] | None,
         Field(
             alias="sourceKinds",
-            description="Optional source filter; when set, only sessions from these source kinds are returned. When omitted or empty, defaults to interactive sources.",
+            description="Optional source filter; when set, only sessions from these source kinds\nare returned. When omitted or empty, defaults to interactive sources.",
         ),
     ] = None
     use_state_db_only: Annotated[
         bool | None,
         Field(
             alias="useStateDbOnly",
-            description="If true, return from the state DB without scanning JSONL rollouts to repair thread metadata. Omitted or false preserves scan-and-repair behavior.",
+            description="If true, return from the state DB without scanning JSONL rollouts to\nrepair thread metadata. Omitted or false preserves scan-and-repair\nbehavior.",
         ),
     ] = None
 
@@ -11262,7 +11292,7 @@ class ThreadStartParams(BaseModel):
         ApprovalsReviewer | None,
         Field(
             alias="approvalsReviewer",
-            description="Override where approval requests are routed for review on this thread and subsequent turns.",
+            description="Override where approval requests are routed for review on this thread\nand subsequent turns.",
         ),
     ] = None
     base_instructions: Annotated[str | None, Field(alias="baseInstructions")] = None
@@ -11419,7 +11449,7 @@ class TurnSteerParams(BaseModel):
         str,
         Field(
             alias="expectedTurnId",
-            description="Required active turn id precondition. The request fails when it does not match the currently active turn.",
+            description="Required active turn id precondition. The request fails when it does not\nmatch the currently active turn.",
         ),
     ]
     input: list[UserInput]
@@ -11482,6 +11512,26 @@ class AccountSession(BaseModel):
     workspaces: list[AccountSessionWorkspace]
 
 
+class AppConfig(BaseModel):
+    model_config = ConfigDict(
+        populate_by_name=True,
+    )
+    approvals_reviewer: ApprovalsReviewer | None = None
+    default_tools_approval_mode: AppToolApproval | None = None
+    default_tools_enabled: bool | None = None
+    destructive_enabled: bool | None = None
+    enabled: bool | None = True
+    links: Annotated[
+        AppLinksConfig | None, Field(description="Per-account approval settings keyed by link ID.")
+    ] = None
+    omit_tools_from: Annotated[
+        list[ToolExposureSurface] | None,
+        Field(description="Additional model-facing surfaces omitted for this connector's tools."),
+    ] = None
+    open_world_enabled: bool | None = None
+    tools: AppToolsConfig | None = None
+
+
 class AppInfo(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -11499,7 +11549,7 @@ class AppInfo(BaseModel):
         bool | None,
         Field(
             alias="isEnabled",
-            description="Whether this app is enabled in config.toml. Example: ```toml [apps.bad_app] enabled = false ```",
+            description="Whether this app is enabled in config.toml.\nExample:\n```toml\n[apps.bad_app]\nenabled = false\n```",
         ),
     ] = True
     labels: dict[str, Any] | None = None
@@ -11524,6 +11574,18 @@ class ApplicationRequirements(BaseModel):
     storage: ApplicationStorageRequirements | None = None
 
 
+class AppsConfig(BaseModel):
+    model_config = ConfigDict(
+        extra="allow",
+        populate_by_name=True,
+    )
+    field_default: Annotated[AppsDefaultConfig | None, Field(alias="_default")] = None
+
+
+AppsConfig.__annotations__["__pydantic_extra__"] = Dict[str, AppConfig]
+AppsConfig.model_rebuild(force=True)
+
+
 class AppsListResponse(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
@@ -11533,7 +11595,7 @@ class AppsListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nIf None, there are no more items to return.",
         ),
     ] = None
 
@@ -11724,7 +11786,7 @@ class Config(BaseModel):
     approvals_reviewer: Annotated[
         ApprovalsReviewer | None,
         Field(
-            description="[UNSTABLE] Optional default for where approval requests are routed for review."
+            description="[UNSTABLE] Optional default for where approval requests are routed for\nreview."
         ),
     ] = None
     browser_use: BrowserUseConfig | None = None
@@ -11774,7 +11836,7 @@ class ConfigBatchWriteParams(BaseModel):
         bool | None,
         Field(
             alias="reloadUserConfig",
-            description="When true, hot-reload updated runtime settings into loaded threads after writing. Session-static model, reasoning-effort, Plan-mode reasoning-effort, and service-tier defaults are not reloaded. The deprecated personality setting is also not reloaded.",
+            description="When true, hot-reload updated runtime settings into loaded threads after writing.\nSession-static model, reasoning-effort, Plan-mode reasoning-effort, and service-tier\ndefaults are not reloaded. The deprecated personality setting is also not reloaded.",
         ),
     ] = None
 
@@ -11919,7 +11981,7 @@ class GetAccountRateLimitsResponse(BaseModel):
         bool | None,
         Field(
             alias="ordinaryUsageAllowed",
-            description="Backend permission for ordinary included usage, validated against the active account. Null means unavailable; clients must not infer recovery from percentages or reset times.",
+            description="Backend permission for ordinary included usage, validated against the active account.\nNull means unavailable; clients must not infer recovery from percentages or reset times.",
         ),
     ] = None
     rate_limit_reset_credits: Annotated[
@@ -11929,7 +11991,7 @@ class GetAccountRateLimitsResponse(BaseModel):
         Any | None,
         Field(
             alias="rateLimitUpsell",
-            description="Optional backend-owned banner from the same usage read. Its nested keys retain the backend's snake_case contract; an absent banner leaves the client's existing UI unchanged.",
+            description="Optional backend-owned banner from the same usage read. Its nested keys retain the\nbackend's snake_case contract; an absent banner leaves the client's existing UI unchanged.",
         ),
     ] = None
     rate_limits: Annotated[
@@ -12000,7 +12062,7 @@ class ListMcpServerStatusResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nIf None, there are no more items to return.",
         ),
     ] = None
 
@@ -12135,7 +12197,12 @@ class FunctionCallOutputResponseItem(BaseModel):
         populate_by_name=True,
     )
     call_id: str | None = None
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     name: str | None = None
     namespace: str | None = None
@@ -12150,7 +12217,12 @@ class CustomToolCallOutputResponseItem(BaseModel):
         populate_by_name=True,
     )
     call_id: str
-    id: str | None = None
+    id: Annotated[
+        str | None,
+        Field(
+            description="A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read."
+        ),
+    ] = None
     internal_chat_message_metadata_passthrough: InternalChatMessageMetadataPassthrough | None = None
     name: str | None = None
     output: FunctionCallOutputBody
@@ -12581,7 +12653,7 @@ class ThreadItemsListResponse(BaseModel):
         str | None,
         Field(
             alias="backwardsCursor",
-            description="Opaque cursor to pass as `cursor` when reversing `sortDirection`. This is only populated when the page contains at least one item.",
+            description="Opaque cursor to pass as `cursor` when reversing `sortDirection`.\nThis is only populated when the page contains at least one item.",
         ),
     ] = None
     data: list[ThreadItemEntry]
@@ -12589,7 +12661,7 @@ class ThreadItemsListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. if None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nif None, there are no more items to return.",
         ),
     ] = None
 
@@ -12608,13 +12680,13 @@ class TurnCompletedThreadTimelineEntry(BaseModel):
     model_config = ConfigDict(
         populate_by_name=True,
     )
-    completed_at: int | None = None
-    duration_ms: int | None = None
+    completed_at: Annotated[int | None, Field(alias="completedAt")] = None
+    duration_ms: Annotated[int | None, Field(alias="durationMs")] = None
     error: TurnError | None = None
     position: Annotated[int, Field(ge=0)]
-    started_at: int | None = None
+    started_at: Annotated[int | None, Field(alias="startedAt")] = None
     status: TurnStatus
-    turn_id: str
+    turn_id: Annotated[str, Field(alias="turnId")]
     type: Annotated[Literal["turnCompleted"], Field(title="TurnCompletedThreadTimelineEntryType")]
 
 
@@ -12672,7 +12744,7 @@ class Turn(BaseModel):
         str | None,
         Field(
             alias="rootTurnId",
-            description="ID of the first turn in the chain of work that led to this turn. Pass this as `rootTurnId` when starting work on behalf of this turn. May be null in older history or a `review/start` response.",
+            description="ID of the first turn in the chain of work that led to this turn.\nPass this as `rootTurnId` when starting work on behalf of this turn.\nMay be null in older history or a `review/start` response.",
         ),
     ] = None
     started_at: Annotated[
@@ -12782,7 +12854,7 @@ class ConfigRequirements(BaseModel):
         list[ForcedLoginMethod] | None,
         Field(
             alias="allowedLoginMethods",
-            description="Effective login methods after managed, forced-login, and workspace restrictions. An empty list permits no login method. Older servers may omit this field.",
+            description="Effective login methods after managed, forced-login, and workspace restrictions.\nAn empty list permits no login method. Older servers may omit this field.",
         ),
     ] = None
     allowed_permission_profiles: Annotated[
@@ -12852,7 +12924,7 @@ class ConfigRequirementsReadResponse(BaseModel):
         bool | None,
         Field(
             alias="supportsIndependentSpeedModes",
-            description="Whether Fast and Ultra Fast requirements are enforced independently. Older servers omit this field and use Fast mode as a shared speed gate.",
+            description="Whether Fast and Ultra Fast requirements are enforced independently.\nOlder servers omit this field and use Fast mode as a shared speed gate.",
         ),
     ] = None
 
@@ -12905,14 +12977,14 @@ class ExternalAgentConfigImportParams(BaseModel):
         str | None,
         Field(
             alias="migrationSource",
-            description="Migration-source selector used to produce the migration items. Pass the same value to detection and import; missing or unrecognized values use the default source.",
+            description="Migration-source selector used to produce the migration items. Pass the same value to\ndetection and import; missing or unrecognized values use the default source.",
         ),
     ] = None
     provider_id: Annotated[
         str | None,
         Field(
             alias="providerId",
-            description="Opaque provider identifier supplied by the caller for analytics attribution and import history display. This does not select the migration source.",
+            description="Opaque provider identifier supplied by the caller for analytics attribution and import\nhistory display. This does not select the migration source.",
         ),
     ] = None
     source: Annotated[
@@ -12936,7 +13008,7 @@ class ItemCompletedNotification(BaseModel):
         int | None,
         Field(
             alias="contentTokenCount",
-            description="Native content tokens for the completed assistant message, including a sampled footer. Null when unavailable. Completion telemetry is not part of the stored thread item.",
+            description="Native content tokens for the completed assistant message, including a sampled footer.\nNull when unavailable. Completion telemetry is not part of the stored thread item.",
             ge=0,
         ),
     ] = None
@@ -12996,7 +13068,7 @@ class PluginMarketplaceEntry(BaseModel):
     path: Annotated[
         AbsolutePathBuf | None,
         Field(
-            description="Local marketplace file path when the marketplace is backed by a local file. Remote-only catalog marketplaces do not have a local path."
+            description="Local marketplace file path when the marketplace is backed by a local file.\nRemote-only catalog marketplaces do not have a local path."
         ),
     ] = None
     plugins: list[PluginSummary]
@@ -13183,7 +13255,7 @@ class Thread(BaseModel):
     model: Annotated[
         str | None,
         Field(
-            description="Current configured model when loaded, otherwise the latest persisted model. Null when unavailable. This is not per-turn execution telemetry."
+            description="Current configured model when loaded, otherwise the latest persisted model.\nNull when unavailable. This is not per-turn execution telemetry."
         ),
     ] = None
     model_provider: Annotated[
@@ -13197,7 +13269,7 @@ class Thread(BaseModel):
     originator: Annotated[
         str | None,
         Field(
-            description="Originator recorded when the thread was created, independent of its current client or executor. Null when the recorded originator is unavailable."
+            description="Originator recorded when the thread was created, independent of its current client or executor.\nNull when the recorded originator is unavailable."
         ),
     ] = None
     parent_thread_id: Annotated[
@@ -13222,7 +13294,7 @@ class Thread(BaseModel):
         ReasoningEffort | None,
         Field(
             alias="reasoningEffort",
-            description="Current configured reasoning effort when loaded, otherwise the latest persisted effort. Null when unset or unavailable. This is not per-turn execution telemetry.",
+            description="Current configured reasoning effort when loaded, otherwise the latest persisted effort.\nNull when unset or unavailable. This is not per-turn execution telemetry.",
         ),
     ] = None
     recency_at: Annotated[
@@ -13267,7 +13339,7 @@ class Thread(BaseModel):
     turns: Annotated[
         list[Turn],
         Field(
-            description="Only populated on `thread/resume`, `thread/fork`, and `thread/read` (when `includeTurns` is true) responses. For all other responses and notifications returning a Thread, the turns field will be an empty list."
+            description="Only populated on `thread/resume`, `thread/fork`, and `thread/read`\n(when `includeTurns` is true) responses.\nFor all other responses and notifications returning a Thread,\nthe turns field will be an empty list."
         ),
     ]
     updated_at: Annotated[
@@ -13313,7 +13385,7 @@ class ThreadForkResponse(BaseModel):
     sandbox: Annotated[
         SandboxPolicy,
         Field(
-            description="Legacy sandbox policy retained for compatibility. Experimental clients should prefer `activePermissionProfile` for profile provenance."
+            description="Legacy sandbox policy retained for compatibility. Experimental clients\nshould prefer `activePermissionProfile` for profile provenance."
         ),
     ]
     service_tier: Annotated[str | None, Field(alias="serviceTier")] = None
@@ -13328,7 +13400,7 @@ class ThreadListResponse(BaseModel):
         str | None,
         Field(
             alias="backwardsCursor",
-            description="Opaque cursor to pass as `cursor` when reversing `sortDirection`. This is only populated when the page contains at least one thread. Use it with the opposite `sortDirection`; for timestamp sorts it anchors at the start of the page timestamp so same-second updates are not skipped.",
+            description="Opaque cursor to pass as `cursor` when reversing `sortDirection`.\nThis is only populated when the page contains at least one thread.\nUse it with the opposite `sortDirection`; for timestamp sorts it anchors\nat the start of the page timestamp so same-second updates are not skipped.",
         ),
     ] = None
     data: list[Thread]
@@ -13336,7 +13408,7 @@ class ThreadListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last item. if None, there are no more items to return.",
+            description="Opaque cursor to pass to the next call to continue after the last item.\nif None, there are no more items to return.",
         ),
     ] = None
 
@@ -13394,7 +13466,7 @@ class ThreadResumeResponse(BaseModel):
         str | None,
         Field(
             alias="itemsBackwardsCursor",
-            description='Opaque cursor for hydrating paginated items backwards.\n\nPass this as `cursor` to `thread/items/list` with `sortDirection: "desc"`. The first page includes the item identified by the cursor.',
+            description='Opaque cursor for hydrating paginated items backwards.\n\nPass this as `cursor` to `thread/items/list` with\n`sortDirection: "desc"`. The first page includes the item identified by the cursor.',
         ),
     ] = None
     model: str
@@ -13403,7 +13475,7 @@ class ThreadResumeResponse(BaseModel):
     sandbox: Annotated[
         SandboxPolicy,
         Field(
-            description="Legacy sandbox policy retained for compatibility. Experimental clients should prefer `activePermissionProfile` for profile provenance."
+            description="Legacy sandbox policy retained for compatibility. Experimental clients\nshould prefer `activePermissionProfile` for profile provenance."
         ),
     ]
     service_tier: Annotated[str | None, Field(alias="serviceTier")] = None
@@ -13412,7 +13484,7 @@ class ThreadResumeResponse(BaseModel):
         str | None,
         Field(
             alias="turnsBackwardsCursor",
-            description='Opaque cursor for hydrating paginated turns backwards.\n\nPass this as `cursor` to `thread/turns/list` with `sortDirection: "desc"`. The first page includes the turn identified by the cursor.',
+            description='Opaque cursor for hydrating paginated turns backwards.\n\nPass this as `cursor` to `thread/turns/list` with\n`sortDirection: "desc"`. The first page includes the turn identified by the cursor.',
         ),
     ] = None
 
@@ -13425,20 +13497,20 @@ class ThreadRevertResponse(BaseModel):
         str | None,
         Field(
             alias="itemsBackwardsCursor",
-            description='Opaque cursor for hydrating paginated items backwards.\n\nPass this as `cursor` to `thread/items/list` with `sortDirection: "desc"`. The first page includes the item identified by the cursor.',
+            description='Opaque cursor for hydrating paginated items backwards.\n\nPass this as `cursor` to `thread/items/list` with\n`sortDirection: "desc"`. The first page includes the item identified by the cursor.',
         ),
     ] = None
     thread: Annotated[
         Thread,
         Field(
-            description="Updated loaded thread metadata. `turns` is always empty; hydrate retained history through `thread/turns/list`."
+            description="Updated loaded thread metadata. `turns` is always empty; hydrate retained history through\n`thread/turns/list`."
         ),
     ]
     turns_backwards_cursor: Annotated[
         str | None,
         Field(
             alias="turnsBackwardsCursor",
-            description='Opaque cursor for hydrating paginated turns backwards.\n\nPass this as `cursor` to `thread/turns/list` with `sortDirection: "desc"`. The first page includes the turn identified by the cursor.',
+            description='Opaque cursor for hydrating paginated turns backwards.\n\nPass this as `cursor` to `thread/turns/list` with\n`sortDirection: "desc"`. The first page includes the turn identified by the cursor.',
         ),
     ] = None
 
@@ -13485,7 +13557,7 @@ class ThreadStartResponse(BaseModel):
     sandbox: Annotated[
         SandboxPolicy,
         Field(
-            description="Legacy sandbox policy retained for compatibility. Experimental clients should prefer `activePermissionProfile` for profile provenance."
+            description="Legacy sandbox policy retained for compatibility. Experimental clients\nshould prefer `activePermissionProfile` for profile provenance."
         ),
     ]
     service_tier: Annotated[str | None, Field(alias="serviceTier")] = None
@@ -13507,7 +13579,7 @@ class ThreadTurnsListResponse(BaseModel):
         str | None,
         Field(
             alias="backwardsCursor",
-            description="Opaque cursor to pass as `cursor` when reversing `sortDirection`. This is only populated when the page contains at least one turn. Use it with the opposite `sortDirection` to include the anchor turn again and catch updates to that turn.",
+            description="Opaque cursor to pass as `cursor` when reversing `sortDirection`.\nThis is only populated when the page contains at least one turn.\nUse it with the opposite `sortDirection` to include the anchor turn again\nand catch updates to that turn.",
         ),
     ] = None
     data: list[Turn]
@@ -13515,7 +13587,7 @@ class ThreadTurnsListResponse(BaseModel):
         str | None,
         Field(
             alias="nextCursor",
-            description="Opaque cursor to pass to the next call to continue after the last turn. if None, there are no more turns to return.",
+            description="Opaque cursor to pass to the next call to continue after the last turn.\nif None, there are no more turns to return.",
         ),
     ] = None
 
@@ -13542,7 +13614,7 @@ class TurnStartParams(BaseModel):
         ApprovalsReviewer | None,
         Field(
             alias="approvalsReviewer",
-            description="Override where approval requests are routed for review on this turn and subsequent turns.",
+            description="Override where approval requests are routed for review on this turn and\nsubsequent turns.",
         ),
     ] = None
     client_user_message_id: Annotated[str | None, Field(alias="clientUserMessageId")] = None
@@ -13554,7 +13626,7 @@ class TurnStartParams(BaseModel):
         list[str] | None,
         Field(
             alias="disabledPluginIds",
-            description="Replace this thread's disabled plugin IDs. Omitted/null preserves the list; [] clears it.",
+            description="Replace this thread's disabled plugin IDs.\nOmitted/null preserves the list; [] clears it.",
         ),
     ] = None
     effort: Annotated[
@@ -13569,27 +13641,27 @@ class TurnStartParams(BaseModel):
         Any | None,
         Field(
             alias="outputSchema",
-            description="Optional JSON Schema used to constrain the final assistant message for this turn.",
+            description="Optional JSON Schema used to constrain the final assistant message for\nthis turn.",
         ),
     ] = None
     parent_turn_id: Annotated[
         str | None,
         Field(
             alias="parentTurnId",
-            description="ID of the turn that caused this new turn to start.\n\nSet this when starting work on behalf of another turn, such as delegated work in a different thread. Leave unset for work started directly by the user. Ignored when this request adds input to an active turn.",
+            description="ID of the turn that caused this new turn to start.\n\nSet this when starting work on behalf of another turn, such as delegated\nwork in a different thread. Leave unset for work started directly by the\nuser. Ignored when this request adds input to an active turn.",
         ),
     ] = None
     personality: Annotated[
         Personality | None,
         Field(
-            description="@deprecated `friendly` and `pragmatic` no longer select a style. Changing this does not rewrite the thread's existing instructions."
+            description="@deprecated `friendly` and `pragmatic` no longer select a style.\nChanging this does not rewrite the thread's existing instructions."
         ),
     ] = None
     root_turn_id: Annotated[
         str | None,
         Field(
             alias="rootTurnId",
-            description="ID of the first turn in the chain of work that led to this new turn.\n\nWhen setting `parentTurnId`, set this to the parent turn's `rootTurnId` when known. This keeps descendant work attributed to the original turn. If omitted, the new turn becomes its own root. Ignored when this request adds input to an active turn.",
+            description="ID of the first turn in the chain of work that led to this new turn.\n\nWhen setting `parentTurnId`, set this to the parent turn's `rootTurnId`\nwhen known. This keeps descendant work attributed to the original turn.\nIf omitted, the new turn becomes its own root. Ignored when this request\nadds input to an active turn.",
         ),
     ] = None
     sandbox_policy: Annotated[
@@ -13610,7 +13682,7 @@ class TurnStartParams(BaseModel):
         str | None,
         Field(
             alias="serviceTierForTurn",
-            description="Override the service tier only when this request starts a new turn. Use \"default\" for standard speed. Omitted or null inherits the thread's tier. Does not change the thread's tier or a turn being steered.",
+            description="Override the service tier only when this request starts a new turn.\nUse \"default\" for standard speed. Omitted or null inherits the thread's tier.\nDoes not change the thread's tier or a turn being steered.",
         ),
     ] = None
     summary: Annotated[
@@ -13623,7 +13695,7 @@ class TurnStartParams(BaseModel):
         str | None,
         Field(
             alias="turnTrigger",
-            description="Optional source classification for the caller that starts this turn. Ignored when this request steers an already-active turn.",
+            description="Optional source classification for the caller that starts this turn.\nIgnored when this request steers an already-active turn.",
         ),
     ] = None
 
@@ -13950,7 +14022,7 @@ class ItemGuardianApprovalReviewCompletedNotification(BaseModel):
         str | None,
         Field(
             alias="targetItemId",
-            description="Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are - execve reviews, where a single command may contain multiple execve calls to review (only possible when using the shell_zsh_fork feature) - stdin reviews, which refer to the existing parent command item and have a separate approval ID in the action payload - network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a target_item_id set to the CommandExecution item would be misleading because the review is about the network call, not the command execution. Therefore, target_item_id is set to None for network policy reviews.",
+            description="Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are\n- execve reviews, where a single command may contain multiple execve\n  calls to review (only possible when using the shell_zsh_fork feature)\n- stdin reviews, which refer to the existing parent command item and\n  have a separate approval ID in the action payload\n- network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a\ntarget_item_id set to the CommandExecution item would be misleading\nbecause the review is about the network call, not the command execution.\nTherefore, target_item_id is set to None for network policy reviews.",
         ),
     ] = None
     thread_id: Annotated[str, Field(alias="threadId")]
@@ -13977,7 +14049,7 @@ class ItemGuardianApprovalReviewStartedNotification(BaseModel):
         str | None,
         Field(
             alias="targetItemId",
-            description="Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are - execve reviews, where a single command may contain multiple execve calls to review (only possible when using the shell_zsh_fork feature) - stdin reviews, which refer to the existing parent command item and have a separate approval ID in the action payload - network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a target_item_id set to the CommandExecution item would be misleading because the review is about the network call, not the command execution. Therefore, target_item_id is set to None for network policy reviews.",
+            description="Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are\n- execve reviews, where a single command may contain multiple execve\n  calls to review (only possible when using the shell_zsh_fork feature)\n- stdin reviews, which refer to the existing parent command item and\n  have a separate approval ID in the action payload\n- network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a\ntarget_item_id set to the CommandExecution item would be misleading\nbecause the review is about the network call, not the command execution.\nTherefore, target_item_id is set to None for network policy reviews.",
         ),
     ] = None
     thread_id: Annotated[str, Field(alias="threadId")]

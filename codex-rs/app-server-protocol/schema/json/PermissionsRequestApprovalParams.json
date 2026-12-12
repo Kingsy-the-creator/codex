@@ -14,7 +14,7 @@
         },
         "globScanMaxDepth": {
           "format": "uint",
-          "minimum": 1.0,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -78,8 +78,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "PathFileSystemPath",
           "type": "object"
@@ -98,8 +98,8 @@
             }
           },
           "required": [
-            "pattern",
-            "type"
+            "type",
+            "pattern"
           ],
           "title": "GlobPatternFileSystemPath",
           "type": "object"
@@ -136,8 +136,8 @@
         }
       },
       "required": [
-        "access",
-        "path"
+        "path",
+        "access"
       ],
       "type": "object"
     },
@@ -324,12 +324,12 @@
     }
   },
   "required": [
-    "cwd",
-    "itemId",
-    "permissions",
-    "startedAtMs",
     "threadId",
-    "turnId"
+    "turnId",
+    "itemId",
+    "startedAtMs",
+    "cwd",
+    "permissions"
   ],
   "title": "PermissionsRequestApprovalParams",
   "type": "object"

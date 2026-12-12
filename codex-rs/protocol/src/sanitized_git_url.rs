@@ -13,7 +13,7 @@ use ts_rs::TS;
     Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema, TS,
 )]
 #[serde(try_from = "String", into = "String")]
-#[schemars(with = "String")]
+#[schemars(with = "String", inline)]
 #[ts(type = "string")]
 pub struct SanitizedGitUrl(String);
 

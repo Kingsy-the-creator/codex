@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "AbsolutePathBuf": {
-      "description": "A path that is guaranteed to be absolute and normalized (though it is not guaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set using [AbsolutePathBufGuard::new]. If no base path is set, the deserialization will fail unless the path being deserialized is already absolute.",
+      "description": "A path that is guaranteed to be absolute and normalized (though it is not\nguaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set\nusing [AbsolutePathBufGuard::new]. If no base path is set, the\ndeserialization will fail unless the path being deserialized is already\nabsolute.",
       "type": "string"
     },
     "AccountLoginCompletedNotification": {
@@ -39,7 +39,7 @@
       "type": "object"
     },
     "AccountRateLimitsUpdatedNotification": {
-      "description": "Sparse rolling rate-limit update.\n\nClients should merge available values into the most recent `account/rateLimits/read` response or refetch that snapshot. Nullable account metadata may be unavailable in a rolling update and does not clear a previously observed value.",
+      "description": "Sparse rolling rate-limit update.\n\nClients should merge available values into the most recent `account/rateLimits/read` response\nor refetch that snapshot. Nullable account metadata may be unavailable in a rolling update and\ndoes not clear a previously observed value.",
       "properties": {
         "rateLimits": {
           "$ref": "#/definitions/RateLimitSnapshot"
@@ -79,14 +79,14 @@
       "properties": {
         "extends": {
           "default": null,
-          "description": "Parent profile identifier from the selected permissions profile's `extends` setting, when present.",
+          "description": "Parent profile identifier from the selected permissions profile's\n`extends` setting, when present.",
           "type": [
             "string",
             "null"
           ]
         },
         "id": {
-          "description": "Identifier from `default_permissions` or the implicit built-in default, such as `:workspace` or a user-defined `[permissions.<id>]` profile.",
+          "description": "Identifier from `default_permissions` or the implicit built-in default,\nsuch as `:workspace` or a user-defined `[permissions.<id>]` profile.",
           "type": "string"
         }
       },
@@ -108,7 +108,7 @@
         },
         "globScanMaxDepth": {
           "format": "uint",
-          "minimum": 1.0,
+          "minimum": 1,
           "type": [
             "integer",
             "null"
@@ -170,10 +170,10 @@
         }
       },
       "required": [
-        "delta",
-        "itemId",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "delta"
       ],
       "type": "object"
     },
@@ -342,7 +342,7 @@
         },
         "isEnabled": {
           "default": true,
-          "description": "Whether this app is enabled in config.toml. Example: ```toml [apps.bad_app] enabled = false ```",
+          "description": "Whether this app is enabled in config.toml.\nExample:\n```toml\n[apps.bad_app]\nenabled = false\n```",
           "type": "boolean"
         },
         "labels": {
@@ -559,9 +559,9 @@
                 }
               },
               "required": [
-                "mcp_elicitations",
+                "sandbox_approval",
                 "rules",
-                "sandbox_approval"
+                "mcp_elicitations"
               ],
               "type": "object"
             }
@@ -613,7 +613,7 @@
           "type": "string"
         },
         {
-          "description": "[UNSTABLE] FOR OPENAI INTERNAL USE ONLY - DO NOT USE.\n\nChatGPT auth tokens are supplied by an external host app and are only stored in memory. Token refresh must be handled by the external host app.",
+          "description": "[UNSTABLE] FOR OPENAI INTERNAL USE ONLY - DO NOT USE.\n\nChatGPT auth tokens are supplied by an external host app and are only\nstored in memory. Token refresh must be handled by the external host app.",
           "enum": [
             "chatgptAuthTokens"
           ],
@@ -672,10 +672,10 @@
         }
       },
       "required": [
-        "message",
-        "provider",
         "threadId",
-        "turnId"
+        "turnId",
+        "provider",
+        "message"
       ],
       "type": "object"
     },
@@ -690,18 +690,18 @@
       "properties": {
         "end": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "start": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         }
       },
       "required": [
-        "end",
-        "start"
+        "start",
+        "end"
       ],
       "type": "object"
     },
@@ -736,7 +736,8 @@
               "properties": {
                 "httpStatusCode": {
                   "format": "uint16",
-                  "minimum": 0.0,
+                  "maximum": 65535,
+                  "minimum": 0,
                   "type": [
                     "integer",
                     "null"
@@ -760,7 +761,8 @@
               "properties": {
                 "httpStatusCode": {
                   "format": "uint16",
-                  "minimum": 0.0,
+                  "maximum": 65535,
+                  "minimum": 0,
                   "type": [
                     "integer",
                     "null"
@@ -784,7 +786,8 @@
               "properties": {
                 "httpStatusCode": {
                   "format": "uint16",
-                  "minimum": 0.0,
+                  "maximum": 65535,
+                  "minimum": 0,
                   "type": [
                     "integer",
                     "null"
@@ -808,7 +811,8 @@
               "properties": {
                 "httpStatusCode": {
                   "format": "uint16",
-                  "minimum": 0.0,
+                  "maximum": 65535,
+                  "minimum": 0,
                   "type": [
                     "integer",
                     "null"
@@ -826,7 +830,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "Returned when `turn/start` or `turn/steer` is submitted while the current active turn cannot accept same-turn steering, for example `/review` or manual `/compact`.",
+          "description": "Returned when `turn/start` or `turn/steer` is submitted while the current active turn\ncannot accept same-turn steering, for example `/review` or manual `/compact`.",
           "properties": {
             "activeTurnNotSteerable": {
               "properties": {
@@ -853,7 +857,7 @@
           ]
         }
       ],
-      "description": "This translation layer make sure that we expose codex error code in camel case.\n\nWhen an upstream HTTP status is available (for example, from the Responses API or a provider), it is forwarded in `httpStatusCode` on the relevant `codexErrorInfo` variant."
+      "description": "This translation layer make sure that we expose codex error code in camel case.\n\nWhen an upstream HTTP status is available (for example, from the Responses API or a provider),\nit is forwarded in `httpStatusCode` on the relevant `codexErrorInfo` variant."
     },
     "CollabAgentState": {
       "properties": {
@@ -945,10 +949,10 @@
             }
           },
           "required": [
+            "type",
             "command",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "ReadCommandAction",
           "type": "object"
@@ -973,8 +977,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "ListFilesCommandAction",
           "type": "object"
@@ -1005,8 +1009,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "SearchCommandAction",
           "type": "object"
@@ -1025,8 +1029,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "UnknownCommandAction",
           "type": "object"
@@ -1034,10 +1038,10 @@
       ]
     },
     "CommandExecOutputDeltaNotification": {
-      "description": "Base64-encoded output chunk emitted for a streaming `command/exec` request.\n\nThese notifications are connection-scoped. If the originating connection closes, the server terminates the process.",
+      "description": "Base64-encoded output chunk emitted for a streaming `command/exec` request.\n\nThese notifications are connection-scoped. If the originating connection\ncloses, the server terminates the process.",
       "properties": {
         "capReached": {
-          "description": "`true` on the final streamed chunk for a stream when `outputBytesCap` truncated later output on that stream.",
+          "description": "`true` on the final streamed chunk for a stream when `outputBytesCap`\ntruncated later output on that stream.",
           "type": "boolean"
         },
         "deltaBase64": {
@@ -1045,7 +1049,7 @@
           "type": "string"
         },
         "processId": {
-          "description": "Client-supplied, connection-scoped `processId` from the original `command/exec` request.",
+          "description": "Client-supplied, connection-scoped `processId` from the original\n`command/exec` request.",
           "type": "string"
         },
         "stream": {
@@ -1058,10 +1062,10 @@
         }
       },
       "required": [
-        "capReached",
-        "deltaBase64",
         "processId",
-        "stream"
+        "stream",
+        "deltaBase64",
+        "capReached"
       ],
       "type": "object"
     },
@@ -1100,10 +1104,10 @@
         }
       },
       "required": [
-        "delta",
-        "itemId",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "delta"
       ],
       "type": "object"
     },
@@ -1240,8 +1244,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "InputTextDynamicToolCallOutputContentItem",
           "type": "object"
@@ -1260,8 +1264,8 @@
             }
           },
           "required": [
-            "imageUrl",
-            "type"
+            "type",
+            "imageUrl"
           ],
           "title": "InputImageDynamicToolCallOutputContentItem",
           "type": "object"
@@ -1280,8 +1284,8 @@
             }
           },
           "required": [
-            "audioUrl",
-            "type"
+            "type",
+            "audioUrl"
           ],
           "title": "InputAudioDynamicToolCallOutputContentItem",
           "type": "object"
@@ -1306,8 +1310,8 @@
         }
       },
       "required": [
-        "environmentId",
-        "threadId"
+        "threadId",
+        "environmentId"
       ],
       "type": "object"
     },
@@ -1328,9 +1332,9 @@
       },
       "required": [
         "error",
+        "willRetry",
         "threadId",
-        "turnId",
-        "willRetry"
+        "turnId"
       ],
       "type": "object"
     },
@@ -1389,8 +1393,8 @@
         }
       },
       "required": [
-        "failureStage",
         "itemType",
+        "failureStage",
         "message"
       ],
       "type": "object"
@@ -1469,9 +1473,9 @@
         }
       },
       "required": [
-        "failures",
         "itemType",
-        "successes"
+        "successes",
+        "failures"
       ],
       "type": "object"
     },
@@ -1507,10 +1511,10 @@
         }
       },
       "required": [
-        "delta",
-        "itemId",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "delta"
       ],
       "type": "object"
     },
@@ -1533,10 +1537,10 @@
         }
       },
       "required": [
-        "changes",
-        "itemId",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "changes"
       ],
       "type": "object"
     },
@@ -1564,8 +1568,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "PathFileSystemPath",
           "type": "object"
@@ -1584,8 +1588,8 @@
             }
           },
           "required": [
-            "pattern",
-            "type"
+            "type",
+            "pattern"
           ],
           "title": "GlobPatternFileSystemPath",
           "type": "object"
@@ -1622,8 +1626,8 @@
         }
       },
       "required": [
-        "access",
-        "path"
+        "path",
+        "access"
       ],
       "type": "object"
     },
@@ -1757,9 +1761,9 @@
         }
       },
       "required": [
-        "diff",
+        "path",
         "kind",
-        "path"
+        "diff"
       ],
       "type": "object"
     },
@@ -1779,8 +1783,8 @@
         }
       },
       "required": [
-        "changedPaths",
-        "watchId"
+        "watchId",
+        "changedPaths"
       ],
       "type": "object"
     },
@@ -1798,7 +1802,7 @@
       ]
     },
     "FunctionCallOutputContentItem": {
-      "description": "Responses API compatible content items that can be returned by a tool call. This is a subset of ContentItem with the types we support as function call outputs.",
+      "description": "Responses API compatible content items that can be returned by a tool call.\nThis is a subset of ContentItem with the types we support as function call outputs.",
       "oneOf": [
         {
           "properties": {
@@ -1814,8 +1818,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "InputTextFunctionCallOutputContentItem",
           "type": "object"
@@ -1886,8 +1890,8 @@
             }
           },
           "required": [
-            "audio_url",
-            "type"
+            "type",
+            "audio_url"
           ],
           "title": "InputAudioFunctionCallOutputContentItem",
           "type": "object"
@@ -1906,8 +1910,8 @@
             }
           },
           "required": [
-            "encrypted_content",
-            "type"
+            "type",
+            "encrypted_content"
           ],
           "title": "EncryptedContentFunctionCallOutputContentItem",
           "type": "object"
@@ -1930,7 +1934,7 @@
         "indices": {
           "items": {
             "format": "uint32",
-            "minimum": 0.0,
+            "minimum": 0,
             "type": "integer"
           },
           "type": [
@@ -1949,15 +1953,15 @@
         },
         "score": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         }
       },
       "required": [
-        "file_name",
-        "match_type",
-        "path",
         "root",
+        "path",
+        "match_type",
+        "file_name",
         "score"
       ],
       "type": "object"
@@ -1989,9 +1993,9 @@
         }
       },
       "required": [
-        "files",
+        "sessionId",
         "query",
-        "sessionId"
+        "files"
       ],
       "type": "object"
     },
@@ -2056,7 +2060,7 @@
       "type": "object"
     },
     "GuardianApprovalReview": {
-      "description": "[UNSTABLE] Temporary approval auto-review payload used by `item/autoApprovalReview/*` notifications. This shape is expected to change soon.",
+      "description": "[UNSTABLE] Temporary approval auto-review payload used by\n`item/autoApprovalReview/*` notifications. This shape is expected to change\nsoon.",
       "properties": {
         "rationale": {
           "type": [
@@ -2115,10 +2119,10 @@
             }
           },
           "required": [
-            "command",
-            "cwd",
+            "type",
             "source",
-            "type"
+            "command",
+            "cwd"
           ],
           "title": "CommandGuardianApprovalReviewAction",
           "type": "object"
@@ -2149,11 +2153,11 @@
             }
           },
           "required": [
-            "argv",
-            "cwd",
-            "program",
+            "type",
             "source",
-            "type"
+            "program",
+            "argv",
+            "cwd"
           ],
           "title": "ExecveGuardianApprovalReviewAction",
           "type": "object"
@@ -2182,11 +2186,11 @@
             }
           },
           "required": [
+            "type",
             "approvalId",
-            "cwd",
             "processId",
             "stdin",
-            "type"
+            "cwd"
           ],
           "title": "WriteStdinGuardianApprovalReviewAction",
           "type": "object"
@@ -2211,9 +2215,9 @@
             }
           },
           "required": [
+            "type",
             "cwd",
-            "files",
-            "type"
+            "files"
           ],
           "title": "ApplyPatchGuardianApprovalReviewAction",
           "type": "object"
@@ -2225,7 +2229,8 @@
             },
             "port": {
               "format": "uint16",
-              "minimum": 0.0,
+              "maximum": 65535,
+              "minimum": 0,
               "type": "integer"
             },
             "protocol": {
@@ -2243,11 +2248,11 @@
             }
           },
           "required": [
-            "host",
-            "port",
-            "protocol",
+            "type",
             "target",
-            "type"
+            "host",
+            "protocol",
+            "port"
           ],
           "title": "NetworkAccessGuardianApprovalReviewAction",
           "type": "object"
@@ -2287,9 +2292,9 @@
             }
           },
           "required": [
+            "type",
             "server",
-            "toolName",
-            "type"
+            "toolName"
           ],
           "title": "McpToolCallGuardianApprovalReviewAction",
           "type": "object"
@@ -2314,8 +2319,8 @@
             }
           },
           "required": [
-            "permissions",
-            "type"
+            "type",
+            "permissions"
           ],
           "title": "RequestPermissionsGuardianApprovalReviewAction",
           "type": "object"
@@ -2372,8 +2377,8 @@
         }
       },
       "required": [
-        "message",
-        "threadId"
+        "threadId",
+        "message"
       ],
       "type": "object"
     },
@@ -2393,8 +2398,8 @@
         }
       },
       "required": [
-        "run",
-        "threadId"
+        "threadId",
+        "run"
       ],
       "type": "object"
     },
@@ -2468,8 +2473,8 @@
         }
       },
       "required": [
-        "hookRunId",
-        "text"
+        "text",
+        "hookRunId"
       ],
       "type": "object"
     },
@@ -2550,16 +2555,16 @@
         }
       },
       "required": [
-        "displayOrder",
-        "entries",
-        "eventName",
-        "executionMode",
-        "handlerType",
         "id",
+        "eventName",
+        "handlerType",
+        "executionMode",
         "scope",
         "sourcePath",
+        "displayOrder",
+        "status",
         "startedAt",
-        "status"
+        "entries"
       ],
       "type": "object"
     },
@@ -2602,8 +2607,8 @@
         }
       },
       "required": [
-        "run",
-        "threadId"
+        "threadId",
+        "run"
       ],
       "type": "object"
     },
@@ -2639,8 +2644,8 @@
             }
           },
           "required": [
-            "limitId",
-            "type"
+            "type",
+            "limitId"
           ],
           "title": "UsageLimitExceededImageGenerationFailure",
           "type": "object"
@@ -2673,9 +2678,9 @@
         },
         "contentTokenCount": {
           "default": null,
-          "description": "Native content tokens for the completed assistant message, including a sampled footer. Null when unavailable. Completion telemetry is not part of the stored thread item.",
+          "description": "Native content tokens for the completed assistant message, including a sampled footer.\nNull when unavailable. Completion telemetry is not part of the stored thread item.",
           "format": "uint64",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -2692,15 +2697,15 @@
         }
       },
       "required": [
-        "completedAtMs",
         "item",
         "threadId",
-        "turnId"
+        "turnId",
+        "completedAtMs"
       ],
       "type": "object"
     },
     "ItemGuardianApprovalReviewCompletedNotification": {
-      "description": "[UNSTABLE] Temporary notification payload for approval auto-review. This shape is expected to change soon.",
+      "description": "[UNSTABLE] Temporary notification payload for approval auto-review. This\nshape is expected to change soon.",
       "properties": {
         "action": {
           "$ref": "#/definitions/GuardianApprovalReviewAction"
@@ -2726,7 +2731,7 @@
           "type": "integer"
         },
         "targetItemId": {
-          "description": "Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are - execve reviews, where a single command may contain multiple execve calls to review (only possible when using the shell_zsh_fork feature) - stdin reviews, which refer to the existing parent command item and have a separate approval ID in the action payload - network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a target_item_id set to the CommandExecution item would be misleading because the review is about the network call, not the command execution. Therefore, target_item_id is set to None for network policy reviews.",
+          "description": "Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are\n- execve reviews, where a single command may contain multiple execve\n  calls to review (only possible when using the shell_zsh_fork feature)\n- stdin reviews, which refer to the existing parent command item and\n  have a separate approval ID in the action payload\n- network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a\ntarget_item_id set to the CommandExecution item would be misleading\nbecause the review is about the network call, not the command execution.\nTherefore, target_item_id is set to None for network policy reviews.",
           "type": [
             "string",
             "null"
@@ -2740,19 +2745,19 @@
         }
       },
       "required": [
-        "action",
+        "threadId",
+        "turnId",
+        "startedAtMs",
         "completedAtMs",
+        "reviewId",
         "decisionSource",
         "review",
-        "reviewId",
-        "startedAtMs",
-        "threadId",
-        "turnId"
+        "action"
       ],
       "type": "object"
     },
     "ItemGuardianApprovalReviewStartedNotification": {
-      "description": "[UNSTABLE] Temporary notification payload for approval auto-review. This shape is expected to change soon.",
+      "description": "[UNSTABLE] Temporary notification payload for approval auto-review. This\nshape is expected to change soon.",
       "properties": {
         "action": {
           "$ref": "#/definitions/GuardianApprovalReviewAction"
@@ -2770,7 +2775,7 @@
           "type": "integer"
         },
         "targetItemId": {
-          "description": "Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are - execve reviews, where a single command may contain multiple execve calls to review (only possible when using the shell_zsh_fork feature) - stdin reviews, which refer to the existing parent command item and have a separate approval ID in the action payload - network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a target_item_id set to the CommandExecution item would be misleading because the review is about the network call, not the command execution. Therefore, target_item_id is set to None for network policy reviews.",
+          "description": "Identifier for the reviewed item or tool call when one exists.\n\nIn most cases, one review maps to one target item. The exceptions are\n- execve reviews, where a single command may contain multiple execve\n  calls to review (only possible when using the shell_zsh_fork feature)\n- stdin reviews, which refer to the existing parent command item and\n  have a separate approval ID in the action payload\n- network policy reviews, where there is no target item\n\nA network call is triggered by a CommandExecution item, so having a\ntarget_item_id set to the CommandExecution item would be misleading\nbecause the review is about the network call, not the command execution.\nTherefore, target_item_id is set to None for network policy reviews.",
           "type": [
             "string",
             "null"
@@ -2784,12 +2789,12 @@
         }
       },
       "required": [
-        "action",
-        "review",
-        "reviewId",
-        "startedAtMs",
         "threadId",
-        "turnId"
+        "turnId",
+        "startedAtMs",
+        "reviewId",
+        "review",
+        "action"
       ],
       "type": "object"
     },
@@ -2812,9 +2817,9 @@
       },
       "required": [
         "item",
-        "startedAtMs",
         "threadId",
-        "turnId"
+        "turnId",
+        "startedAtMs"
       ],
       "type": "object"
     },
@@ -2839,8 +2844,8 @@
         }
       },
       "required": [
-        "preferredModelDisplayMode",
-        "resourceUri"
+        "resourceUri",
+        "preferredModelDisplayMode"
       ],
       "type": "object"
     },
@@ -2867,8 +2872,8 @@
         }
       },
       "required": [
-        "notification",
-        "subscriptionId"
+        "subscriptionId",
+        "notification"
       ],
       "type": "object"
     },
@@ -3020,10 +3025,10 @@
         }
       },
       "required": [
-        "itemId",
-        "message",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "message"
       ],
       "type": "object"
     },
@@ -3074,12 +3079,12 @@
       "properties": {
         "lineEnd": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "lineStart": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "note": {
@@ -3090,18 +3095,18 @@
         }
       },
       "required": [
-        "lineEnd",
+        "path",
         "lineStart",
-        "note",
-        "path"
+        "lineEnd",
+        "note"
       ],
       "type": "object"
     },
     "MessagePhase": {
-      "description": "Classifies assistant text as commentary, a partial answer, or a terminal answer.\n\nProviders do not emit this consistently, so callers must treat `None` as \"phase unknown\" and keep compatibility behavior for legacy models.",
+      "description": "Classifies assistant text as commentary, a partial answer, or a terminal answer.\n\nProviders do not emit this consistently, so callers must treat `None` as\n\"phase unknown\" and keep compatibility behavior for legacy models.",
       "oneOf": [
         {
-          "description": "Mid-turn assistant text (for example preamble/progress narration).\n\nAdditional tool calls or assistant output may follow before turn completion.",
+          "description": "Mid-turn assistant text (for example preamble/progress narration).\n\nAdditional tool calls or assistant output may follow before turn\ncompletion.",
           "enum": [
             "commentary"
           ],
@@ -3204,11 +3209,11 @@
         }
       },
       "required": [
-        "fromModel",
-        "reason",
         "threadId",
+        "turnId",
+        "fromModel",
         "toModel",
-        "turnId"
+        "reason"
       ],
       "type": "object"
     },
@@ -3246,12 +3251,12 @@
         }
       },
       "required": [
-        "model",
-        "reasons",
-        "showBufferingUi",
         "threadId",
         "turnId",
-        "useCases"
+        "model",
+        "useCases",
+        "reasons",
+        "showBufferingUi"
       ],
       "type": "object"
     },
@@ -3284,10 +3289,11 @@
       "type": "object"
     },
     "MultiAgentMode": {
-      "description": "Controls the effective multi-agent delegation instructions for a turn. `custom` means the configured mode hint defines the policy instead of a built-in policy.",
+      "description": "Controls the effective multi-agent delegation instructions for a turn. `custom` means the\nconfigured mode hint defines the policy instead of a built-in policy.",
       "oneOf": [
         {
           "enum": [
+            "none",
             "explicitRequestOnly",
             "proactive"
           ],
@@ -3408,7 +3414,7 @@
       "type": "string"
     },
     "PlanDeltaNotification": {
-      "description": "EXPERIMENTAL - proposed plan streaming deltas for plan items. Clients should not assume concatenated deltas match the completed plan item content.",
+      "description": "EXPERIMENTAL - proposed plan streaming deltas for plan items. Clients should\nnot assume concatenated deltas match the completed plan item content.",
       "properties": {
         "delta": {
           "type": "string"
@@ -3424,10 +3430,10 @@
         }
       },
       "required": [
-        "delta",
-        "itemId",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "delta"
       ],
       "type": "object"
     },
@@ -3465,7 +3471,7 @@
           "type": "integer"
         },
         "outputDrainTimedOut": {
-          "description": "Whether output collection hit its post-exit deadline before seeing EOF or reaching the requested byte cap on either stream. Older servers omit this field.",
+          "description": "Whether output collection hit its post-exit deadline before seeing EOF or reaching the\nrequested byte cap on either stream. Older servers omit this field.",
           "type": [
             "boolean",
             "null"
@@ -3480,7 +3486,7 @@
           "type": "string"
         },
         "stderrCapReached": {
-          "description": "Whether stderr reached `outputBytesCap`.\n\nIn streaming mode, stderr is empty and cap state is also reported on the final stderr `process/outputDelta` notification.",
+          "description": "Whether stderr reached `outputBytesCap`.\n\nIn streaming mode, stderr is empty and cap state is also reported on the\nfinal stderr `process/outputDelta` notification.",
           "type": "boolean"
         },
         "stdout": {
@@ -3488,17 +3494,17 @@
           "type": "string"
         },
         "stdoutCapReached": {
-          "description": "Whether stdout reached `outputBytesCap`.\n\nIn streaming mode, stdout is empty and cap state is also reported on the final stdout `process/outputDelta` notification.",
+          "description": "Whether stdout reached `outputBytesCap`.\n\nIn streaming mode, stdout is empty and cap state is also reported on the\nfinal stdout `process/outputDelta` notification.",
           "type": "boolean"
         }
       },
       "required": [
-        "exitCode",
         "processHandle",
-        "stderr",
-        "stderrCapReached",
+        "exitCode",
         "stdout",
-        "stdoutCapReached"
+        "stdoutCapReached",
+        "stderr",
+        "stderrCapReached"
       ],
       "type": "object"
     },
@@ -3506,7 +3512,7 @@
       "description": "Base64-encoded output chunk emitted for a streaming `process/spawn` request.",
       "properties": {
         "capReached": {
-          "description": "True on the final streamed chunk for this stream when output was truncated by `outputBytesCap`.",
+          "description": "True on the final streamed chunk for this stream when output was\ntruncated by `outputBytesCap`.",
           "type": "boolean"
         },
         "deltaBase64": {
@@ -3527,10 +3533,10 @@
         }
       },
       "required": [
-        "capReached",
-        "deltaBase64",
         "processHandle",
-        "stream"
+        "stream",
+        "deltaBase64",
+        "capReached"
       ],
       "type": "object"
     },
@@ -3571,8 +3577,8 @@
         }
       },
       "required": [
-        "changeType",
-        "projectId"
+        "projectId",
+        "changeType"
       ],
       "type": "object"
     },
@@ -3717,7 +3723,7 @@
       "type": "string"
     },
     "ReasoningSummary": {
-      "description": "A summary of the reasoning performed by the model. This can be useful for debugging and understanding the model's reasoning process. See https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries",
+      "description": "A summary of the reasoning performed by the model. This can be useful for\ndebugging and understanding the model's reasoning process.\nSee https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries",
       "oneOf": [
         {
           "enum": [
@@ -3753,10 +3759,10 @@
         }
       },
       "required": [
-        "itemId",
-        "summaryIndex",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "summaryIndex"
       ],
       "type": "object"
     },
@@ -3780,11 +3786,11 @@
         }
       },
       "required": [
-        "delta",
-        "itemId",
-        "summaryIndex",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "delta",
+        "summaryIndex"
       ],
       "type": "object"
     },
@@ -3808,11 +3814,11 @@
         }
       },
       "required": [
-        "contentIndex",
-        "delta",
-        "itemId",
         "threadId",
-        "turnId"
+        "turnId",
+        "itemId",
+        "delta",
+        "contentIndex"
       ],
       "type": "object"
     },
@@ -3845,9 +3851,9 @@
         }
       },
       "required": [
-        "installationId",
+        "status",
         "serverName",
-        "status"
+        "installationId"
       ],
       "type": "object"
     },
@@ -3997,8 +4003,8 @@
         }
       },
       "required": [
-        "requestId",
-        "threadId"
+        "threadId",
+        "requestId"
       ],
       "type": "object"
     },
@@ -4071,7 +4077,7 @@
       "type": "object"
     },
     "SkillsChangedNotification": {
-      "description": "Notification emitted when watched local skill files change.\n\nTreat this as an invalidation signal and re-run `skills/list` with the client's current parameters when refreshed skill metadata is needed.",
+      "description": "Notification emitted when watched local skill files change.\n\nTreat this as an invalidation signal and re-run `skills/list` with the\nclient's current parameters when refreshed skill metadata is needed.",
       "type": "object"
     },
     "SpendControlLimitSnapshot": {
@@ -4093,9 +4099,9 @@
       },
       "required": [
         "limit",
+        "used",
         "remainingPercent",
-        "resetsAt",
-        "used"
+        "resetsAt"
       ],
       "type": "object"
     },
@@ -4114,9 +4120,9 @@
         }
       },
       "required": [
-        "startedAtMs",
         "threadId",
-        "turnId"
+        "turnId",
+        "startedAtMs"
       ],
       "type": "object"
     },
@@ -4178,8 +4184,8 @@
                 }
               },
               "required": [
-                "depth",
-                "parent_thread_id"
+                "parent_thread_id",
+                "depth"
               ],
               "type": "object"
             }
@@ -4224,11 +4230,11 @@
         }
       },
       "required": [
+        "threadId",
+        "turnId",
         "itemId",
         "processId",
-        "stdin",
-        "threadId",
-        "turnId"
+        "stdin"
       ],
       "type": "object"
     },
@@ -4260,19 +4266,19 @@
         "column": {
           "description": "1-based column number (in Unicode scalar values).",
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "line": {
           "description": "1-based line number.",
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         }
       },
       "required": [
-        "column",
-        "line"
+        "line",
+        "column"
       ],
       "type": "object"
     },
@@ -4286,8 +4292,8 @@
         }
       },
       "required": [
-        "end",
-        "start"
+        "start",
+        "end"
       ],
       "type": "object"
     },
@@ -4360,7 +4366,7 @@
           "type": "string"
         },
         "model": {
-          "description": "Current configured model when loaded, otherwise the latest persisted model. Null when unavailable. This is not per-turn execution telemetry.",
+          "description": "Current configured model when loaded, otherwise the latest persisted model.\nNull when unavailable. This is not per-turn execution telemetry.",
           "type": [
             "string",
             "null"
@@ -4378,7 +4384,7 @@
           ]
         },
         "originator": {
-          "description": "Originator recorded when the thread was created, independent of its current client or executor. Null when the recorded originator is unavailable.",
+          "description": "Originator recorded when the thread was created, independent of its current client or executor.\nNull when the recorded originator is unavailable.",
           "type": [
             "string",
             "null"
@@ -4418,7 +4424,7 @@
               "type": "null"
             }
           ],
-          "description": "Current configured reasoning effort when loaded, otherwise the latest persisted effort. Null when unset or unavailable. This is not per-turn execution telemetry."
+          "description": "Current configured reasoning effort when loaded, otherwise the latest persisted effort.\nNull when unset or unavailable. This is not per-turn execution telemetry."
         },
         "recencyAt": {
           "description": "Unix timestamp (in seconds) used for thread recency ordering.",
@@ -4481,7 +4487,7 @@
           "description": "Optional analytics source classification for this thread."
         },
         "turns": {
-          "description": "Only populated on `thread/resume`, `thread/fork`, and `thread/read` (when `includeTurns` is true) responses. For all other responses and notifications returning a Thread, the turns field will be an empty list.",
+          "description": "Only populated on `thread/resume`, `thread/fork`, and `thread/read`\n(when `includeTurns` is true) responses.\nFor all other responses and notifications returning a Thread,\nthe turns field will be an empty list.",
           "items": {
             "$ref": "#/definitions/Turn"
           },
@@ -4494,19 +4500,19 @@
         }
       },
       "required": [
-        "cliVersion",
-        "createdAt",
-        "cwd",
-        "ephemeral",
         "id",
-        "modelProvider",
-        "preview",
-        "projectId",
         "sessionId",
-        "source",
+        "preview",
+        "ephemeral",
+        "projectId",
+        "modelProvider",
+        "createdAt",
+        "updatedAt",
         "status",
-        "turns",
-        "updatedAt"
+        "cwd",
+        "cliVersion",
+        "source",
+        "turns"
       ],
       "type": "object"
     },
@@ -4556,11 +4562,11 @@
         }
       },
       "required": [
-        "attachmentId",
+        "threadId",
         "attachmentType",
         "identityKey",
-        "operation",
-        "threadId"
+        "attachmentId",
+        "operation"
       ],
       "type": "object"
     },
@@ -4603,8 +4609,8 @@
         }
       },
       "required": [
-        "cwd",
         "environmentId",
+        "cwd",
         "runtimeWorkspaceRoots"
       ],
       "type": "object"
@@ -4649,12 +4655,12 @@
         }
       },
       "required": [
-        "createdAt",
+        "threadId",
         "objective",
         "status",
-        "threadId",
-        "timeUsedSeconds",
         "tokensUsed",
+        "timeUsedSeconds",
+        "createdAt",
         "updatedAt"
       ],
       "type": "object"
@@ -4697,8 +4703,8 @@
         }
       },
       "required": [
-        "goal",
-        "threadId"
+        "threadId",
+        "goal"
       ],
       "type": "object"
     },
@@ -4741,9 +4747,9 @@
             }
           },
           "required": [
-            "content",
+            "type",
             "id",
-            "type"
+            "content"
           ],
           "title": "UserMessageThreadItem",
           "type": "object"
@@ -4768,9 +4774,9 @@
             }
           },
           "required": [
-            "fragments",
+            "type",
             "id",
-            "type"
+            "fragments"
           ],
           "title": "HookPromptThreadItem",
           "type": "object"
@@ -4846,9 +4852,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "text",
-            "type"
+            "text"
           ],
           "title": "AgentMessageThreadItem",
           "type": "object"
@@ -4879,16 +4885,16 @@
             }
           },
           "required": [
+            "type",
             "id",
             "name",
-            "output",
-            "type"
+            "output"
           ],
           "title": "FunctionCallOutputThreadItem",
           "type": "object"
         },
         {
-          "description": "EXPERIMENTAL - proposed plan item content. The completed plan item is authoritative and may not match the concatenation of `PlanDelta` text.",
+          "description": "EXPERIMENTAL - proposed plan item content. The completed plan item is\nauthoritative and may not match the concatenation of `PlanDelta` text.",
           "properties": {
             "id": {
               "type": "string"
@@ -4905,9 +4911,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "text",
-            "type"
+            "text"
           ],
           "title": "PlanThreadItem",
           "type": "object"
@@ -4940,8 +4946,8 @@
             }
           },
           "required": [
-            "id",
-            "type"
+            "type",
+            "id"
           ],
           "title": "ReasoningThreadItem",
           "type": "object"
@@ -4960,7 +4966,7 @@
               "type": "string"
             },
             "commandActions": {
-              "description": "A best-effort parsing of the command to understand the action(s) it will perform. This returns a list of CommandAction objects because a single shell command may be composed of many commands piped together.",
+              "description": "A best-effort parsing of the command to understand the action(s) it will perform.\nThis returns a list of CommandAction objects because a single shell command may\nbe composed of many commands piped together.",
               "items": {
                 "$ref": "#/definitions/CommandAction"
               },
@@ -5036,12 +5042,12 @@
             }
           },
           "required": [
-            "command",
-            "commandActions",
-            "cwd",
+            "type",
             "id",
+            "command",
+            "cwd",
             "status",
-            "type"
+            "commandActions"
           ],
           "title": "CommandExecutionThreadItem",
           "type": "object"
@@ -5069,10 +5075,10 @@
             }
           },
           "required": [
-            "changes",
+            "type",
             "id",
-            "status",
-            "type"
+            "changes",
+            "status"
           ],
           "title": "FileChangeThreadItem",
           "type": "object"
@@ -5169,12 +5175,12 @@
             }
           },
           "required": [
-            "arguments",
+            "type",
             "id",
             "server",
-            "status",
             "tool",
-            "type"
+            "status",
+            "arguments"
           ],
           "title": "McpToolCallThreadItem",
           "type": "object"
@@ -5229,11 +5235,11 @@
             }
           },
           "required": [
-            "arguments",
+            "type",
             "id",
-            "status",
             "tool",
-            "type"
+            "arguments",
+            "status"
           ],
           "title": "DynamicToolCallThreadItem",
           "type": "object"
@@ -5277,7 +5283,7 @@
               "description": "Reasoning effort requested for the spawned agent, when applicable."
             },
             "receiverThreadIds": {
-              "description": "Thread ID of the receiving agent, when applicable. In case of spawn operation, this corresponds to the newly spawned agent.",
+              "description": "Thread ID of the receiving agent, when applicable. In case of spawn operation,\nthis corresponds to the newly spawned agent.",
               "items": {
                 "type": "string"
               },
@@ -5312,13 +5318,13 @@
             }
           },
           "required": [
-            "agentsStates",
+            "type",
             "id",
-            "receiverThreadIds",
-            "senderThreadId",
-            "status",
             "tool",
-            "type"
+            "status",
+            "senderThreadId",
+            "receiverThreadIds",
+            "agentsStates"
           ],
           "title": "CollabAgentToolCallThreadItem",
           "type": "object"
@@ -5364,11 +5370,11 @@
             }
           },
           "required": [
-            "agentPath",
-            "agentThreadId",
+            "type",
             "id",
             "kind",
-            "type"
+            "agentThreadId",
+            "agentPath"
           ],
           "title": "SubAgentActivityThreadItem",
           "type": "object"
@@ -5393,7 +5399,7 @@
             },
             "results": {
               "default": null,
-              "description": "Structured search results returned out-of-band by standalone web search.\n\nThese stay as opaque JSON at the extension/app-server boundary so new result fields and result types can pass through without a Codex release.",
+              "description": "Structured search results returned out-of-band by standalone web search.\n\nThese stay as opaque JSON at the extension/app-server boundary so new\nresult fields and result types can pass through without a Codex release.",
               "items": true,
               "type": [
                 "array",
@@ -5409,9 +5415,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "query",
-            "type"
+            "query"
           ],
           "title": "WebSearchThreadItem",
           "type": "object"
@@ -5433,9 +5439,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "path",
-            "type"
+            "path"
           ],
           "title": "ImageViewThreadItem",
           "type": "object"
@@ -5445,7 +5451,7 @@
           "properties": {
             "durationMs": {
               "format": "uint64",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": "integer"
             },
             "id": {
@@ -5460,9 +5466,9 @@
             }
           },
           "required": [
-            "durationMs",
+            "type",
             "id",
-            "type"
+            "durationMs"
           ],
           "title": "SleepThreadItem",
           "type": "object"
@@ -5494,7 +5500,7 @@
               "type": "object"
             }
           ],
-          "description": "Either inline generated-image data or its durable attachment-store identity.\n\n`File` must remain first so rollouts written during the migration, which contain both an empty `result` and a `fileId`, retain the file reference when deserialized.",
+          "description": "Either inline generated-image data or its durable attachment-store identity.\n\n`File` must remain first so rollouts written during the migration, which contain both an empty\n`result` and a `fileId`, retain the file reference when deserialized.",
           "properties": {
             "failure": {
               "anyOf": [
@@ -5560,9 +5566,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "status",
-            "type"
+            "status"
           ],
           "title": "ImageGenerationThreadItem",
           "type": "object"
@@ -5584,9 +5590,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "review",
-            "type"
+            "review"
           ],
           "title": "EnteredReviewModeThreadItem",
           "type": "object"
@@ -5608,9 +5614,9 @@
             }
           },
           "required": [
+            "type",
             "id",
-            "review",
-            "type"
+            "review"
           ],
           "title": "ExitedReviewModeThreadItem",
           "type": "object"
@@ -5629,8 +5635,8 @@
             }
           },
           "required": [
-            "id",
-            "type"
+            "type",
+            "id"
           ],
           "title": "ContextCompactionThreadItem",
           "type": "object"
@@ -5730,9 +5736,9 @@
         }
       },
       "required": [
-        "result",
+        "threadId",
         "sourceTurnId",
-        "threadId"
+        "result"
       ],
       "type": "object"
     },
@@ -5749,8 +5755,8 @@
         }
       },
       "required": [
-        "projectId",
-        "threadId"
+        "threadId",
+        "projectId"
       ],
       "type": "object"
     },
@@ -5766,7 +5772,7 @@
       "type": "object"
     },
     "ThreadReadState": {
-      "description": "The first unread position in a durable local thread. A null position means read. The opaque revision guards edits against activity or marks the caller has not seen.",
+      "description": "The first unread position in a durable local thread. A null position means read.\nThe opaque revision guards edits against activity or marks the caller has not seen.",
       "properties": {
         "firstUnread": {
           "anyOf": [
@@ -5797,8 +5803,8 @@
         }
       },
       "required": [
-        "readState",
-        "threadId"
+        "threadId",
+        "readState"
       ],
       "type": "object"
     },
@@ -5816,17 +5822,18 @@
         },
         "numChannels": {
           "format": "uint16",
-          "minimum": 0.0,
+          "maximum": 65535,
+          "minimum": 0,
           "type": "integer"
         },
         "sampleRate": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "samplesPerChannel": {
           "format": "uint32",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -5835,8 +5842,8 @@
       },
       "required": [
         "data",
-        "numChannels",
-        "sampleRate"
+        "sampleRate",
+        "numChannels"
       ],
       "type": "object"
     },
@@ -5879,7 +5886,7 @@
           "properties": {
             "index": {
               "format": "uint32",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": "integer"
             },
             "type": {
@@ -5891,8 +5898,8 @@
             }
           },
           "required": [
-            "index",
-            "type"
+            "type",
+            "index"
           ],
           "title": "InlineVisualizationThreadRealtimeBemItemPresentation",
           "type": "object"
@@ -5928,8 +5935,8 @@
         }
       },
       "required": [
-        "message",
-        "threadId"
+        "threadId",
+        "message"
       ],
       "type": "object"
     },
@@ -5969,22 +5976,22 @@
             }
           },
           "required": [
+            "type",
             "role",
-            "text",
-            "type"
+            "text"
           ],
           "title": "TranscriptSegmentThreadRealtimeItem",
           "type": "object"
         },
         {
           "properties": {
-            "item_id": {
+            "itemId": {
               "type": "string"
             },
             "presentation": {
               "$ref": "#/definitions/ThreadRealtimeBemItemPresentation"
             },
-            "turn_id": {
+            "turnId": {
               "type": "string"
             },
             "type": {
@@ -5996,10 +6003,10 @@
             }
           },
           "required": [
-            "item_id",
-            "presentation",
-            "turn_id",
-            "type"
+            "type",
+            "turnId",
+            "itemId",
+            "presentation"
           ],
           "title": "BemItemPromotedThreadRealtimeItem",
           "type": "object"
@@ -6018,8 +6025,8 @@
             }
           },
           "required": [
-            "outcome",
-            "type"
+            "type",
+            "outcome"
           ],
           "title": "RealtimeSessionClosedThreadRealtimeItem",
           "type": "object"
@@ -6048,8 +6055,8 @@
         }
       },
       "required": [
-        "item",
-        "threadId"
+        "threadId",
+        "item"
       ],
       "type": "object"
     },
@@ -6064,8 +6071,8 @@
         }
       },
       "required": [
-        "item",
-        "threadId"
+        "threadId",
+        "item"
       ],
       "type": "object"
     },
@@ -6080,8 +6087,8 @@
         }
       },
       "required": [
-        "item",
-        "threadId"
+        "threadId",
+        "item"
       ],
       "type": "object"
     },
@@ -6099,9 +6106,9 @@
         }
       },
       "required": [
-        "delta",
+        "threadId",
         "itemId",
-        "threadId"
+        "delta"
       ],
       "type": "object"
     },
@@ -6116,8 +6123,8 @@
         }
       },
       "required": [
-        "audio",
-        "threadId"
+        "threadId",
+        "audio"
       ],
       "type": "object"
     },
@@ -6132,8 +6139,8 @@
         }
       },
       "required": [
-        "sdp",
-        "threadId"
+        "threadId",
+        "sdp"
       ],
       "type": "object"
     },
@@ -6167,7 +6174,7 @@
       "type": "object"
     },
     "ThreadRealtimeTranscriptDeltaNotification": {
-      "description": "EXPERIMENTAL - flat transcript delta emitted whenever realtime transcript text changes.",
+      "description": "EXPERIMENTAL - flat transcript delta emitted whenever realtime\ntranscript text changes.",
       "properties": {
         "delta": {
           "description": "Live transcript delta from the realtime event.",
@@ -6181,14 +6188,14 @@
         }
       },
       "required": [
-        "delta",
+        "threadId",
         "role",
-        "threadId"
+        "delta"
       ],
       "type": "object"
     },
     "ThreadRealtimeTranscriptDoneNotification": {
-      "description": "EXPERIMENTAL - final transcript text emitted when realtime completes a transcript part.",
+      "description": "EXPERIMENTAL - final transcript text emitted when realtime completes\na transcript part.",
       "properties": {
         "role": {
           "type": "string"
@@ -6202,9 +6209,9 @@
         }
       },
       "required": [
+        "threadId",
         "role",
-        "text",
-        "threadId"
+        "text"
       ],
       "type": "object"
     },
@@ -6289,8 +6296,8 @@
         }
       },
       "required": [
-        "sectionId",
-        "threadId"
+        "threadId",
+        "sectionId"
       ],
       "type": "object"
     },
@@ -6374,13 +6381,13 @@
         }
       },
       "required": [
+        "cwd",
         "approvalPolicy",
         "approvalsReviewer",
-        "collaborationMode",
-        "cwd",
+        "sandboxPolicy",
         "model",
         "modelProvider",
-        "sandboxPolicy"
+        "collaborationMode"
       ],
       "type": "object"
     },
@@ -6480,8 +6487,8 @@
             }
           },
           "required": [
-            "activeFlags",
-            "type"
+            "type",
+            "activeFlags"
           ],
           "title": "ActiveThreadStatus",
           "type": "object"
@@ -6498,8 +6505,8 @@
         }
       },
       "required": [
-        "status",
-        "threadId"
+        "threadId",
+        "status"
       ],
       "type": "object"
     },
@@ -6520,8 +6527,8 @@
         }
       },
       "required": [
-        "last",
-        "total"
+        "total",
+        "last"
       ],
       "type": "object"
     },
@@ -6539,8 +6546,8 @@
       },
       "required": [
         "threadId",
-        "tokenUsage",
-        "turnId"
+        "turnId",
+        "tokenUsage"
       ],
       "type": "object"
     },
@@ -6589,8 +6596,8 @@
             }
           },
           "required": [
-            "turnId",
-            "type"
+            "type",
+            "turnId"
           ],
           "title": "TurnThreadUnreadPosition",
           "type": "object"
@@ -6626,11 +6633,11 @@
         }
       },
       "required": [
-        "cachedInputTokens",
+        "totalTokens",
         "inputTokens",
+        "cachedInputTokens",
         "outputTokens",
-        "reasoningOutputTokens",
-        "totalTokens"
+        "reasoningOutputTokens"
       ],
       "type": "object"
     },
@@ -6684,7 +6691,7 @@
           "description": "Describes how much of `items` has been loaded for this turn."
         },
         "rootTurnId": {
-          "description": "ID of the first turn in the chain of work that led to this turn. Pass this as `rootTurnId` when starting work on behalf of this turn. May be null in older history or a `review/start` response.",
+          "description": "ID of the first turn in the chain of work that led to this turn.\nPass this as `rootTurnId` when starting work on behalf of this turn.\nMay be null in older history or a `review/start` response.",
           "type": [
             "string",
             "null"
@@ -6725,7 +6732,7 @@
       "type": "object"
     },
     "TurnDiffUpdatedNotification": {
-      "description": "Notification that the turn-level unified diff has changed. Contains the latest aggregated diff across all file changes in the turn.",
+      "description": "Notification that the turn-level unified diff has changed.\nContains the latest aggregated diff across all file changes in the turn.",
       "properties": {
         "diff": {
           "type": "string"
@@ -6738,9 +6745,9 @@
         }
       },
       "required": [
-        "diff",
         "threadId",
-        "turnId"
+        "turnId",
+        "diff"
       ],
       "type": "object"
     },
@@ -6820,9 +6827,9 @@
         }
       },
       "required": [
-        "metadata",
         "threadId",
-        "turnId"
+        "turnId",
+        "metadata"
       ],
       "type": "object"
     },
@@ -6836,8 +6843,8 @@
         }
       },
       "required": [
-        "status",
-        "step"
+        "step",
+        "status"
       ],
       "type": "object"
     },
@@ -6871,9 +6878,9 @@
         }
       },
       "required": [
-        "plan",
         "threadId",
-        "turnId"
+        "turnId",
+        "plan"
       ],
       "type": "object"
     },
@@ -6925,8 +6932,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "TextUserInput",
           "type": "object"
@@ -7009,8 +7016,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalImageUserInput",
           "type": "object"
@@ -7071,8 +7078,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalAudioUserInput",
           "type": "object"
@@ -7094,9 +7101,9 @@
             }
           },
           "required": [
+            "type",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "SkillUserInput",
           "type": "object"
@@ -7118,9 +7125,9 @@
             }
           },
           "required": [
+            "type",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "MentionUserInput",
           "type": "object"
@@ -7279,7 +7286,7 @@
       "properties": {
         "extraCount": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "failedScan": {
@@ -7293,9 +7300,9 @@
         }
       },
       "required": [
+        "samplePaths",
         "extraCount",
-        "failedScan",
-        "samplePaths"
+        "failedScan"
       ],
       "type": "object"
     }

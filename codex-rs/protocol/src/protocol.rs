@@ -159,6 +159,8 @@ pub fn strip_user_message_prefix(text: &str) -> &str {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, JsonSchema, TS)]
 #[serde(transparent)]
+// schemars 0.8 always inlined transparent types; keep that shape.
+#[schemars(inline)]
 #[ts(type = "string")]
 pub struct GitSha(pub String);
 
@@ -3179,7 +3181,7 @@ pub enum SessionSource {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema, TS)]
 #[serde(try_from = "String", into = "String")]
-#[schemars(with = "String")]
+#[schemars(with = "String", inline)]
 #[ts(type = "string")]
 pub enum ThreadSource {
     User,

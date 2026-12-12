@@ -24,7 +24,9 @@ use anyhow::Context;
 use anyhow::Result;
 use anyhow::anyhow;
 use codex_history::RolloutLine;
-use schemars::schema_for;
+use codex_protocol::schema_transforms::ConstAsSingleValueEnum;
+use codex_protocol::schema_transforms::InlineTaggedRefs;
+use schemars::generate::SchemaSettings;
 use serde_json::Map;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -1364,7 +1366,10 @@ where
     let (raw_namespace, logical_name) = split_namespace(file_stem);
     let include_in_json_codegen =
         raw_namespace != Some("v1") || JSON_V1_ALLOWLIST.contains(&logical_name);
-    let schema = schema_for!(T);
+    // schemars 0.8's `schema_for!` produced draft-07; the bundling below relies on `definitions`.
+    let schema = export_schema_settings()
+        .into_generator()
+        .into_root_schema_for::<T>();
     let mut schema_value = serde_json::to_value(schema)?;
     if include_in_json_codegen {
         if file_stem == "ClientRequest" {
@@ -1409,8 +1414,29 @@ where
     })
 }
 
+/// Settings for exported JSON schemas: draft-07 with schemars 0.8's tag and variant layout.
+pub(crate) fn export_schema_settings() -> SchemaSettings {
+    SchemaSettings::draft07().with(|settings| {
+        settings.transforms.push(Box::new(InlineTaggedRefs));
+        settings.transforms.push(Box::new(ConstAsSingleValueEnum));
+    })
+}
+
 fn keep_enum_open_ended(schema: &mut Map<String, Value>) {
-    if let Some(Value::Array(mut variants)) = schema.remove("oneOf") {
+    let variants = schema.remove("oneOf").or_else(|| schema.remove("anyOf"));
+    if let Some(Value::Array(mut variants)) = variants {
+        // schemars 1 honours the untagged `Other` variant and renders its unit payload as
+        // `null`; describe it as the `other` string, as schemars 0.8 did.
+        let null_schema = serde_json::json!({ "type": "null" });
+        if let Some(position) = variants.iter().position(|variant| *variant == null_schema) {
+            variants.remove(position);
+            if let Some(Value::Array(values)) = variants
+                .first_mut()
+                .and_then(|variant| variant.get_mut("enum"))
+            {
+                values.push(Value::String("other".to_string()));
+            }
+        }
         variants.push(serde_json::json!({ "type": ["string", "object"] }));
         schema.insert("anyOf".to_string(), Value::Array(variants));
     }

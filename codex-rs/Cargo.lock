@@ -2105,7 +2105,7 @@ dependencies = [
  "rcgen",
  "regex-lite",
  "rustls",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "tempfile",
@@ -2327,7 +2327,7 @@ dependencies = [
  "inventory",
  "pretty_assertions",
  "rmcp",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "serde_with",
@@ -2961,7 +2961,7 @@ dependencies = [
  "pretty_assertions",
  "prost",
  "regex-lite",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_ignored",
  "serde_json",
@@ -3574,7 +3574,7 @@ version = "0.0.0"
 dependencies = [
  "codex-utils-absolute-path",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "ts-rs",
@@ -3620,7 +3620,7 @@ dependencies = [
  "codex-protocol",
  "codex-utils-redacted-string",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "toml 0.9.12+spec-1.1.0",
  "tracing",
@@ -3729,7 +3729,7 @@ dependencies = [
  "once_cell",
  "pretty_assertions",
  "regex",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "similar 3.2.1",
  "tempfile",
@@ -3897,7 +3897,7 @@ dependencies = [
  "codex-protocol-test-support",
  "codex-utils-absolute-path",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
 ]
@@ -3960,7 +3960,7 @@ dependencies = [
  "libc",
  "pretty_assertions",
  "regex",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -4035,7 +4035,7 @@ dependencies = [
  "http",
  "image",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -4260,7 +4260,7 @@ dependencies = [
  "codex-utils-output-truncation",
  "codex-utils-template",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "tempfile",
@@ -4446,7 +4446,7 @@ dependencies = [
  "http",
  "maplit",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "tempfile",
  "toml 0.9.12+spec-1.1.0",
@@ -4554,7 +4554,7 @@ dependencies = [
  "regex-syntax",
  "rustls-native-certs",
  "schannel",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "security-framework 3.7.0",
  "serde",
  "serde_ignored",
@@ -4726,7 +4726,7 @@ dependencies = [
  "libc",
  "pretty_assertions",
  "quick-xml 0.42.0",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "seccompiler",
  "serde",
  "serde_json",
@@ -5001,7 +5001,7 @@ dependencies = [
  "pretty_assertions",
  "rand 0.10.4",
  "regex",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -5079,7 +5079,7 @@ dependencies = [
  "insta",
  "opentelemetry_sdk",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "tempfile",
@@ -5410,7 +5410,7 @@ dependencies = [
  "dirs",
  "dunce",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "tempfile",
@@ -5541,7 +5541,7 @@ version = "0.0.0"
 dependencies = [
  "blake3",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -5586,7 +5586,7 @@ dependencies = [
  "base64 0.23.1",
  "codex-utils-absolute-path",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -5650,7 +5650,7 @@ dependencies = [
 name = "codex-utils-redacted-string"
 version = "0.0.0"
 dependencies = [
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde",
 ]
 
@@ -5757,7 +5757,7 @@ dependencies = [
  "codex-tools",
  "http",
  "pretty_assertions",
- "schemars 0.8.22",
+ "schemars 1.2.3",
  "serde_json",
  "tempfile",
  "tokio",
@@ -14295,18 +14295,6 @@ dependencies = [
 
 [[package]]
 name = "schemars"
-version = "0.8.22"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3fbf2ae1b8bc8e02df939598064d22402220cd5bbcca1c76f7d6a310974d5615"
-dependencies = [
- "dyn-clone",
- "schemars_derive 0.8.22",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "schemars"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4cd191f9397d57d581cddd31014772520aa448f65ef991055d7f61582c65165f"
@@ -14326,21 +14314,9 @@ dependencies = [
  "chrono",
  "dyn-clone",
  "ref-cast",
- "schemars_derive 1.2.3",
+ "schemars_derive",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "schemars_derive"
-version = "0.8.22"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "32e265784ad618884abaea0600a9adf15393368d840e0222d101a072f3f7534d"
-dependencies = [
- "proc-macro2",
- "quote",
- "serde_derive_internals 0.29.1",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -14351,7 +14327,7 @@ checksum = "e1c3a92094fa7d61aa124645844facb6b554dfc797136d0f5fd1f890e2bffc69"
 dependencies = [
  "proc-macro2",
  "quote",
- "serde_derive_internals 0.30.0",
+ "serde_derive_internals",
  "syn 3.0.10",
 ]
 
@@ -14569,17 +14545,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
-]
-
-[[package]]
-name = "serde_derive_internals"
-version = "0.29.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "18d26a20a969b9e3fdf2fc2d9f21eda6c40e2de84c9408bb5d3b05d499aae711"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]

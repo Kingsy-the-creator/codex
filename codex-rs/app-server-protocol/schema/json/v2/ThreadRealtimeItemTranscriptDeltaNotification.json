@@ -13,9 +13,9 @@
     }
   },
   "required": [
-    "delta",
+    "threadId",
     "itemId",
-    "threadId"
+    "delta"
   ],
   "title": "ThreadRealtimeItemTranscriptDeltaNotification",
   "type": "object"

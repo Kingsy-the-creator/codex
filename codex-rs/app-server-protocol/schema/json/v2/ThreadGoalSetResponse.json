@@ -37,12 +37,12 @@
         }
       },
       "required": [
-        "createdAt",
+        "threadId",
         "objective",
         "status",
-        "threadId",
-        "timeUsedSeconds",
         "tokensUsed",
+        "timeUsedSeconds",
+        "createdAt",
         "updatedAt"
       ],
       "type": "object"

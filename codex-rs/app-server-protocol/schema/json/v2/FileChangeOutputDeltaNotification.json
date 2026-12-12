@@ -16,10 +16,10 @@
     }
   },
   "required": [
-    "delta",
-    "itemId",
     "threadId",
-    "turnId"
+    "turnId",
+    "itemId",
+    "delta"
   ],
   "title": "FileChangeOutputDeltaNotification",
   "type": "object"

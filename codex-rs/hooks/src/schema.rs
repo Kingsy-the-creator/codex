@@ -1,16 +1,16 @@
 use schemars::JsonSchema;
-use schemars::r#gen::SchemaGenerator;
-use schemars::r#gen::SchemaSettings;
-use schemars::schema::InstanceType;
-use schemars::schema::RootSchema;
-use schemars::schema::Schema;
-use schemars::schema::SchemaObject;
+use schemars::Schema;
+use schemars::SchemaGenerator;
+use schemars::generate::SchemaSettings;
+use schemars::json_schema;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Map;
 use serde_json::Value;
 use std::path::Path;
 use std::path::PathBuf;
+
+use codex_protocol::schema_transforms::OmitNullFromOptionalProperties;
 
 use crate::events::common::SubagentHookContext;
 
@@ -55,15 +55,12 @@ impl NullableString {
 }
 
 impl JsonSchema for NullableString {
-    fn schema_name() -> String {
-        "NullableString".to_string()
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "NullableString".into()
     }
 
     fn json_schema(_gen: &mut SchemaGenerator) -> Schema {
-        Schema::Object(SchemaObject {
-            instance_type: Some(vec![InstanceType::String, InstanceType::Null].into()),
-            ..Default::default()
-        })
+        json_schema!({ "type": ["string", "null"] })
     }
 }
 
@@ -766,13 +763,16 @@ where
     Ok(serde_json::to_vec_pretty(&value)?)
 }
 
-fn schema_for_type<T>() -> RootSchema
+fn schema_for_type<T>() -> Schema
 where
     T: JsonSchema,
 {
     SchemaSettings::draft07()
         .with(|settings| {
-            settings.option_add_null_type = false;
+            // Runs before the draft-07 transforms so `$ref` siblings are still rewritten.
+            settings
+                .transforms
+                .insert(0, Box::new(OmitNullFromOptionalProperties));
         })
         .into_generator()
         .into_root_schema_for::<T>()
@@ -865,26 +865,17 @@ fn compaction_trigger_schema(_gen: &mut SchemaGenerator) -> Schema {
 }
 
 fn string_const_schema(value: &str) -> Schema {
-    let mut schema = SchemaObject {
-        instance_type: Some(InstanceType::String.into()),
-        ..Default::default()
-    };
-    schema.const_value = Some(Value::String(value.to_string()));
-    Schema::Object(schema)
+    json_schema!({
+        "type": "string",
+        "const": value,
+    })
 }
 
 fn string_enum_schema(values: &[&str]) -> Schema {
-    let mut schema = SchemaObject {
-        instance_type: Some(InstanceType::String.into()),
-        ..Default::default()
-    };
-    schema.enum_values = Some(
-        values
-            .iter()
-            .map(|value| Value::String((*value).to_string()))
-            .collect(),
-    );
-    Schema::Object(schema)
+    json_schema!({
+        "type": "string",
+        "enum": values,
+    })
 }
 
 fn default_continue() -> bool {

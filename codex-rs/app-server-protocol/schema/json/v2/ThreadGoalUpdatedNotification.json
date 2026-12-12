@@ -37,12 +37,12 @@
         }
       },
       "required": [
-        "createdAt",
+        "threadId",
         "objective",
         "status",
-        "threadId",
-        "timeUsedSeconds",
         "tokensUsed",
+        "timeUsedSeconds",
+        "createdAt",
         "updatedAt"
       ],
       "type": "object"
@@ -74,8 +74,8 @@
     }
   },
   "required": [
-    "goal",
-    "threadId"
+    "threadId",
+    "goal"
   ],
   "title": "ThreadGoalUpdatedNotification",
   "type": "object"

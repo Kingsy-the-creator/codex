@@ -42,13 +42,13 @@
     }
   },
   "required": [
+    "session_id",
+    "turn_id",
+    "transcript_path",
     "cwd",
     "hook_event_name",
     "model",
-    "permission_mode",
-    "session_id",
-    "transcript_path",
-    "turn_id"
+    "permission_mode"
   ],
   "title": "interrupt.command.input",
   "type": "object"

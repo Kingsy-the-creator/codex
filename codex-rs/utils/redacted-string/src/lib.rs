@@ -9,6 +9,8 @@ use std::ops::DerefMut;
 /// A string whose `Debug` output is redacted.
 #[derive(Clone, Default, Deserialize, Serialize, PartialEq, Eq, JsonSchema)]
 #[serde(transparent)]
+// schemars 0.8 always inlined transparent types; keep that shape.
+#[schemars(inline)]
 pub struct RedactedString(String);
 
 impl RedactedString {

@@ -33,8 +33,8 @@
   },
   "required": [
     "keyPath",
-    "mergeStrategy",
-    "value"
+    "value",
+    "mergeStrategy"
   ],
   "title": "ConfigValueWriteParams",
   "type": "object"

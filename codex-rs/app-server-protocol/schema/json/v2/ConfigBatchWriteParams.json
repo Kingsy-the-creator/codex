@@ -13,8 +13,8 @@
       },
       "required": [
         "keyPath",
-        "mergeStrategy",
-        "value"
+        "value",
+        "mergeStrategy"
       ],
       "type": "object"
     },
@@ -47,7 +47,7 @@
       ]
     },
     "reloadUserConfig": {
-      "description": "When true, hot-reload updated runtime settings into loaded threads after writing. Session-static model, reasoning-effort, Plan-mode reasoning-effort, and service-tier defaults are not reloaded. The deprecated personality setting is also not reloaded.",
+      "description": "When true, hot-reload updated runtime settings into loaded threads after writing.\nSession-static model, reasoning-effort, Plan-mode reasoning-effort, and service-tier\ndefaults are not reloaded. The deprecated personality setting is also not reloaded.",
       "type": "boolean"
     }
   },

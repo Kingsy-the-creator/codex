@@ -988,7 +988,11 @@ fn rollout_item_variants_preserve_existing_payload_shapes() -> Result<()> {
 #[test]
 /// Keeps the generated schema aligned with each variant's actual persisted shape.
 fn rollout_item_schema_matches_tagged_payload_and_sibling_metadata() -> Result<()> {
-    let schema = serde_json::to_value(schemars::schema_for!(RolloutItem))?;
+    let schema = serde_json::to_value(
+        schemars::generate::SchemaSettings::draft07()
+            .into_generator()
+            .into_root_schema_for::<RolloutItem>(),
+    )?;
     let variants = schema["oneOf"].as_array().expect("rollout variants");
     assert_eq!(variants.len(), 13);
 
@@ -1000,7 +1004,7 @@ fn rollout_item_schema_matches_tagged_payload_and_sibling_metadata() -> Result<(
 
     let response_item = variants
         .iter()
-        .find(|variant| variant["properties"]["type"]["enum"] == json!(["response_item"]))
+        .find(|variant| variant["properties"]["type"]["const"] == json!("response_item"))
         .expect("response item schema");
     assert!(response_item["properties"].get("metadata").is_some());
     assert_eq!(

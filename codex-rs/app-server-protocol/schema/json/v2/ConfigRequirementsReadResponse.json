@@ -22,8 +22,8 @@
         }
       },
       "required": [
-        "domains",
-        "enabled"
+        "enabled",
+        "domains"
       ],
       "type": "object"
     },
@@ -121,9 +121,9 @@
                 }
               },
               "required": [
-                "mcp_elicitations",
+                "sandbox_approval",
                 "rules",
-                "sandbox_approval"
+                "mcp_elicitations"
               ],
               "type": "object"
             }
@@ -398,9 +398,9 @@
         }
       },
       "required": [
-        "access",
+        "publisherName",
         "productName",
-        "publisherName"
+        "access"
       ],
       "type": "object"
     },
@@ -475,7 +475,7 @@
           ]
         },
         "allowedLoginMethods": {
-          "description": "Effective login methods after managed, forced-login, and workspace restrictions. An empty list permits no login method. Older servers may omit this field.",
+          "description": "Effective login methods after managed, forced-login, and workspace restrictions.\nAn empty list permits no login method. Older servers may omit this field.",
           "items": {
             "$ref": "#/definitions/ForcedLoginMethod"
           },
@@ -678,9 +678,9 @@
         {
           "properties": {
             "additionalContextLimit": {
-              "description": "Approximate token threshold for spilling this hook's `additionalContext` to disk. `null` uses 2,500 tokens; `0` disables spilling for this hook. The threshold is evaluated against the original context; a spilled preview also includes recovery metadata.",
+              "description": "Approximate token threshold for spilling this hook's `additionalContext` to disk.\n`null` uses 2,500 tokens; `0` disables spilling for this hook. The threshold is\nevaluated against the original context; a spilled preview also includes recovery\nmetadata.",
               "format": "uint",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": [
                 "integer",
                 "null"
@@ -706,7 +706,7 @@
             },
             "timeoutSec": {
               "format": "uint64",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": [
                 "integer",
                 "null"
@@ -721,9 +721,9 @@
             }
           },
           "required": [
-            "async",
+            "type",
             "command",
-            "type"
+            "async"
           ],
           "title": "CommandConfiguredHookHandler",
           "type": "object"
@@ -745,7 +745,7 @@
             },
             "timeoutSec": {
               "format": "uint64",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": [
                 "integer",
                 "null"
@@ -763,10 +763,10 @@
             }
           },
           "required": [
-            "input",
+            "type",
             "server",
             "tool",
-            "type"
+            "input"
           ],
           "title": "McpToolConfiguredHookHandler",
           "type": "object"
@@ -961,16 +961,16 @@
         }
       },
       "required": [
+        "PreToolUse",
         "PermissionRequest",
-        "PostCompact",
         "PostToolUse",
         "PreCompact",
-        "PreToolUse",
+        "PostCompact",
         "SessionStart",
-        "Stop",
+        "UserPromptSubmit",
         "SubagentStart",
         "SubagentStop",
-        "UserPromptSubmit"
+        "Stop"
       ],
       "type": "object"
     },
@@ -1070,14 +1070,15 @@
         },
         "httpPort": {
           "format": "uint16",
-          "minimum": 0.0,
+          "maximum": 65535,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
           ]
         },
         "managedAllowedDomainsOnly": {
-          "description": "When true, only managed allowlist entries are respected while managed network enforcement is active.",
+          "description": "When true, only managed allowlist entries are respected while managed\nnetwork enforcement is active.",
           "type": [
             "boolean",
             "null"
@@ -1095,7 +1096,8 @@
         },
         "socksPort": {
           "format": "uint16",
-          "minimum": 0.0,
+          "maximum": 65535,
+          "minimum": 0,
           "type": [
             "integer",
             "null"
@@ -1371,7 +1373,7 @@
       "properties": {
         "max_bytes": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         }
       },
@@ -1446,7 +1448,7 @@
     },
     "supportsIndependentSpeedModes": {
       "default": null,
-      "description": "Whether Fast and Ultra Fast requirements are enforced independently. Older servers omit this field and use Fast mode as a shared speed gate.",
+      "description": "Whether Fast and Ultra Fast requirements are enforced independently.\nOlder servers omit this field and use Fast mode as a shared speed gate.",
       "type": [
         "boolean",
         "null"

@@ -33,12 +33,12 @@
     }
   },
   "required": [
-    "model",
-    "reasons",
-    "showBufferingUi",
     "threadId",
     "turnId",
-    "useCases"
+    "model",
+    "useCases",
+    "reasons",
+    "showBufferingUi"
   ],
   "title": "ModelSafetyBufferingUpdatedNotification",
   "type": "object"

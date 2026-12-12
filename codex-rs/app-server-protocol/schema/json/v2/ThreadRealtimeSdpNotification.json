@@ -10,8 +10,8 @@
     }
   },
   "required": [
-    "sdp",
-    "threadId"
+    "threadId",
+    "sdp"
   ],
   "title": "ThreadRealtimeSdpNotification",
   "type": "object"

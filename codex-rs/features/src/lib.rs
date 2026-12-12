@@ -1085,6 +1085,8 @@ impl From<BTreeMap<String, bool>> for FeaturesToml {
 // require a custom config struct under `[features]`.
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, JsonSchema)]
 #[serde(untagged)]
+// Keeps schemars 0.8 generic naming; schemars 1 would number same-named instances.
+#[schemars(rename = "FeatureToml_for_{T}")]
 pub enum FeatureToml<T> {
     Enabled(bool),
     Config(T),

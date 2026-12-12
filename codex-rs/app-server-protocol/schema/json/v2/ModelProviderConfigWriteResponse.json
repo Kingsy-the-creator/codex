@@ -32,8 +32,8 @@
             }
           },
           "required": [
-            "envKey",
-            "mode"
+            "mode",
+            "envKey"
           ],
           "type": "object"
         },
@@ -86,9 +86,9 @@
         }
       },
       "required": [
-        "canEdit",
         "id",
         "name",
+        "canEdit",
         "settings"
       ],
       "type": "object"
@@ -125,8 +125,8 @@
             }
           },
           "required": [
-            "auth",
-            "type"
+            "type",
+            "auth"
           ],
           "title": "CustomGatewayProviderSettings",
           "type": "object"

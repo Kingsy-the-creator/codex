@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "definitions": {
     "AbsolutePathBuf": {
-      "description": "A path that is guaranteed to be absolute and normalized (though it is not guaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set using [AbsolutePathBufGuard::new]. If no base path is set, the deserialization will fail unless the path being deserialized is already absolute.",
+      "description": "A path that is guaranteed to be absolute and normalized (though it is not\nguaranteed to be canonicalized or exist on the filesystem).\n\nIMPORTANT: When deserializing an `AbsolutePathBuf`, a base path must be set\nusing [AbsolutePathBufGuard::new]. If no base path is set, the\ndeserialization will fail unless the path being deserialized is already\nabsolute.",
       "type": "string"
     },
     "AdditionalContextEntry": {
@@ -22,8 +22,8 @@
         }
       },
       "required": [
-        "kind",
-        "value"
+        "value",
+        "kind"
       ],
       "type": "object"
     },
@@ -77,9 +77,9 @@
                 }
               },
               "required": [
-                "mcp_elicitations",
+                "sandbox_approval",
                 "rules",
-                "sandbox_approval"
+                "mcp_elicitations"
               ],
               "type": "object"
             }
@@ -96,18 +96,18 @@
       "properties": {
         "end": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "start": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         }
       },
       "required": [
-        "end",
-        "start"
+        "start",
+        "end"
       ],
       "type": "object"
     },
@@ -128,7 +128,7 @@
       "type": "object"
     },
     "CyberAccessProgram": {
-      "description": "Requested cyber treatment for an OpenAI model turn. Authorization and model-tier restrictions remain server-owned.",
+      "description": "Requested cyber treatment for an OpenAI model turn.\nAuthorization and model-tier restrictions remain server-owned.",
       "enum": [
         "standard",
         "daybreakBlue",
@@ -150,7 +150,7 @@
       ]
     },
     "FunctionCallOutputContentItem": {
-      "description": "Responses API compatible content items that can be returned by a tool call. This is a subset of ContentItem with the types we support as function call outputs.",
+      "description": "Responses API compatible content items that can be returned by a tool call.\nThis is a subset of ContentItem with the types we support as function call outputs.",
       "oneOf": [
         {
           "properties": {
@@ -166,8 +166,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "InputTextFunctionCallOutputContentItem",
           "type": "object"
@@ -238,8 +238,8 @@
             }
           },
           "required": [
-            "audio_url",
-            "type"
+            "type",
+            "audio_url"
           ],
           "title": "InputAudioFunctionCallOutputContentItem",
           "type": "object"
@@ -258,8 +258,8 @@
             }
           },
           "required": [
-            "encrypted_content",
-            "type"
+            "type",
+            "encrypted_content"
           ],
           "title": "EncryptedContentFunctionCallOutputContentItem",
           "type": "object"
@@ -287,10 +287,11 @@
       "type": "string"
     },
     "MultiAgentMode": {
-      "description": "Controls the effective multi-agent delegation instructions for a turn. `custom` means the configured mode hint defines the policy instead of a built-in policy.",
+      "description": "Controls the effective multi-agent delegation instructions for a turn. `custom` means the\nconfigured mode hint defines the policy instead of a built-in policy.",
       "oneOf": [
         {
           "enum": [
+            "none",
             "explicitRequestOnly",
             "proactive"
           ],
@@ -333,7 +334,7 @@
       "type": "string"
     },
     "ReasoningSummary": {
-      "description": "A summary of the reasoning performed by the model. This can be useful for debugging and understanding the model's reasoning process. See https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries",
+      "description": "A summary of the reasoning performed by the model. This can be useful for\ndebugging and understanding the model's reasoning process.\nSee https://platform.openai.com/docs/guides/reasoning?api-mode=responses#reasoning-summaries",
       "oneOf": [
         {
           "enum": [
@@ -522,8 +523,8 @@
         }
       },
       "required": [
-        "cwd",
-        "environmentId"
+        "environmentId",
+        "cwd"
       ],
       "type": "object"
     },
@@ -576,8 +577,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "TextUserInput",
           "type": "object"
@@ -660,8 +661,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalImageUserInput",
           "type": "object"
@@ -722,8 +723,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalAudioUserInput",
           "type": "object"
@@ -745,9 +746,9 @@
             }
           },
           "required": [
+            "type",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "SkillUserInput",
           "type": "object"
@@ -769,9 +770,9 @@
             }
           },
           "required": [
+            "type",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "MentionUserInput",
           "type": "object"
@@ -800,7 +801,7 @@
           "type": "null"
         }
       ],
-      "description": "Override where approval requests are routed for review on this turn and subsequent turns."
+      "description": "Override where approval requests are routed for review on this turn and\nsubsequent turns."
     },
     "clientUserMessageId": {
       "type": [
@@ -816,7 +817,7 @@
       ]
     },
     "disabledPluginIds": {
-      "description": "Replace this thread's disabled plugin IDs. Omitted/null preserves the list; [] clears it.",
+      "description": "Replace this thread's disabled plugin IDs.\nOmitted/null preserves the list; [] clears it.",
       "items": {
         "type": "string"
       },
@@ -850,10 +851,10 @@
       ]
     },
     "outputSchema": {
-      "description": "Optional JSON Schema used to constrain the final assistant message for this turn."
+      "description": "Optional JSON Schema used to constrain the final assistant message for\nthis turn."
     },
     "parentTurnId": {
-      "description": "ID of the turn that caused this new turn to start.\n\nSet this when starting work on behalf of another turn, such as delegated work in a different thread. Leave unset for work started directly by the user. Ignored when this request adds input to an active turn.",
+      "description": "ID of the turn that caused this new turn to start.\n\nSet this when starting work on behalf of another turn, such as delegated\nwork in a different thread. Leave unset for work started directly by the\nuser. Ignored when this request adds input to an active turn.",
       "type": [
         "string",
         "null"
@@ -868,10 +869,10 @@
           "type": "null"
         }
       ],
-      "description": "@deprecated `friendly` and `pragmatic` no longer select a style. Changing this does not rewrite the thread's existing instructions."
+      "description": "@deprecated `friendly` and `pragmatic` no longer select a style.\nChanging this does not rewrite the thread's existing instructions."
     },
     "rootTurnId": {
-      "description": "ID of the first turn in the chain of work that led to this new turn.\n\nWhen setting `parentTurnId`, set this to the parent turn's `rootTurnId` when known. This keeps descendant work attributed to the original turn. If omitted, the new turn becomes its own root. Ignored when this request adds input to an active turn.",
+      "description": "ID of the first turn in the chain of work that led to this new turn.\n\nWhen setting `parentTurnId`, set this to the parent turn's `rootTurnId`\nwhen known. This keeps descendant work attributed to the original turn.\nIf omitted, the new turn becomes its own root. Ignored when this request\nadds input to an active turn.",
       "type": [
         "string",
         "null"
@@ -896,7 +897,7 @@
       ]
     },
     "serviceTierForTurn": {
-      "description": "Override the service tier only when this request starts a new turn. Use \"default\" for standard speed. Omitted or null inherits the thread's tier. Does not change the thread's tier or a turn being steered.",
+      "description": "Override the service tier only when this request starts a new turn.\nUse \"default\" for standard speed. Omitted or null inherits the thread's tier.\nDoes not change the thread's tier or a turn being steered.",
       "type": [
         "string",
         "null"
@@ -927,7 +928,7 @@
       ]
     },
     "turnTrigger": {
-      "description": "Optional source classification for the caller that starts this turn. Ignored when this request steers an already-active turn.",
+      "description": "Optional source classification for the caller that starts this turn.\nIgnored when this request steers an already-active turn.",
       "type": [
         "string",
         "null"
@@ -935,8 +936,8 @@
     }
   },
   "required": [
-    "input",
-    "threadId"
+    "threadId",
+    "input"
   ],
   "title": "TurnStartParams",
   "type": "object"

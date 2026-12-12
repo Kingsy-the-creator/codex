@@ -33,7 +33,7 @@
           "$ref": "#/definitions/LegacyAppPathString"
         }
       ],
-      "description": "Absolute, previously unused ZIP path on the app-server host. The caller owns this file, including after a disconnected RPC."
+      "description": "Absolute, previously unused ZIP path on the app-server host.\nThe caller owns this file, including after a disconnected RPC."
     },
     "tags": {
       "additionalProperties": {

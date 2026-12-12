@@ -20,11 +20,11 @@
         "payload": true
       },
       "required": [
-        "attachmentType",
-        "createdAt",
         "id",
+        "attachmentType",
         "identityKey",
-        "payload"
+        "payload",
+        "createdAt"
       ],
       "type": "object"
     }

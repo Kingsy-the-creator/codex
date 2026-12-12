@@ -13,8 +13,8 @@
         }
       },
       "required": [
-        "archived",
-        "threadId"
+        "threadId",
+        "archived"
       ],
       "type": "object"
     }

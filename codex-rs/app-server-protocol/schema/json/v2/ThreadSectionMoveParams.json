@@ -22,8 +22,8 @@
     }
   },
   "required": [
-    "sectionId",
-    "threadId"
+    "threadId",
+    "sectionId"
   ],
   "title": "ThreadSectionMoveParams",
   "type": "object"
