@@ -527,7 +527,7 @@ system-configuration = "0.8"
 tar = { version = "=0.4.46", default-features = false }
 tempfile = "3.23.0"
 test-log = "0.2.19"
-textwrap = "0.16.2"
+textwrap = "0.16.4"
 thiserror = "2.0.17"
 tikv-jemallocator = "=0.7.0"
 time = "0.3.47"
@@ -558,12 +558,16 @@ tungstenite = { version = "0.27.0", features = ["deflate", "proxy"] }
 uds_windows = "1.1.0"
 unicode-linebreak = "0.1.5"
 unicode-normalization = "0.1.25"
-unicode-segmentation = "1.12.0"
-unicode-width = "0.2"
+unicode-segmentation = "1.14.0"
+# Pinned: ratatui-core 0.1.2 (latest release) adds one cell per U+FF9E/U+FF9F on top of
+# unicode-width, and unicode-width 0.2.2+ already counts them as one cell, so halfwidth sound
+# marks render two cells wide. Lift once a ratatui-core release requires unicode-width 0.2.3.
+unicode-width = "=0.2.1"
 url = "2"
 urlencoding = "2.1"
 uuid = "1"
 v8 = "=152.2.0"
+# Held at 0.16 by the unicode-width pin: vt100 0.17+ requires unicode-width 0.2.2.
 vt100 = "0.16.2"
 vtparse = "0.7.0"
 walkdir = "2.5.0"
