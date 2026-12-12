@@ -1,6 +1,6 @@
 ---
 source: tui/src/exec_cell/render.rs
-assertion_line: 1100
+assertion_line: 1106
 expression: "(preview, compact, transcript)"
 ---
 (
@@ -16,12 +16,12 @@ expression: "(preview, compact, transcript)"
         Line::from_iter([
             Span::from("  └ ").dim(),
             Span::from("head error that wraps onto the next row").red().dim(),
-            Span::from("... 1189804 bytes").fg(Color::Reset).bg(Color::Reset).underline_color(Color::Reset).dim().not_bold().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
+            Span::from("... 1189804 bytes").dim(),
         ]),
         Line::from_iter([
             Span::from("    "),
-            Span::from("omitted ...").fg(Color::Reset).bg(Color::Reset).underline_color(Color::Reset).dim().not_bold().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
-            Span::from("tail output that also wraps").green().bg(Color::Reset).underline_color(Color::Reset).dim().not_bold().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
+            Span::from("omitted ...").dim(),
+            Span::from("tail output that also wraps").green().dim(),
         ]),
     ],
     [
@@ -36,8 +36,8 @@ expression: "(preview, compact, transcript)"
         Line::from_iter([
             Span::from("  └ ").dim(),
             Span::from("head error that wraps onto the next row").red().dim(),
-            Span::from("... 1189804 byte").fg(Color::Reset).bg(Color::Reset).underline_color(Color::Reset).dim().not_bold().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
-            Span::from("…").fg(Color::Reset).bg(Color::Reset).underline_color(Color::Reset).dim().not_bold().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
+            Span::from("... 1189804 byte").dim(),
+            Span::from("…").dim(),
         ]),
     ],
     [
@@ -48,11 +48,11 @@ expression: "(preview, compact, transcript)"
         ]),
         Line::from_iter([
             Span::from("head error that wraps onto the next row").red(),
-            Span::from("... 1189804 bytes").fg(Color::Reset).bg(Color::Reset).underline_color(Color::Reset).not_bold().not_dim().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
+            Span::from("... 1189804 bytes"),
         ]),
         Line::from_iter([
-            Span::from("omitted ...").fg(Color::Reset).bg(Color::Reset).underline_color(Color::Reset).not_bold().not_dim().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
-            Span::from("tail output that also wraps").green().bg(Color::Reset).underline_color(Color::Reset).dim().not_bold().not_italic().not_underlined().not_slow_blink().not_rapid_blink().not_reversed().not_hidden().not_crossed_out(),
+            Span::from("omitted ..."),
+            Span::from("tail output that also wraps").green().dim(),
         ]),
         Line::from_iter([
             Span::from("✗").red().bold(),
