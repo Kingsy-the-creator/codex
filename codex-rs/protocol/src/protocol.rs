@@ -4988,7 +4988,7 @@ mod tests {
                 .expect("hook properties")
                 .contains_key("builtin")
         );
-        assert!(!HookRunSummary::decl().contains("builtin:"));
+        assert!(!HookRunSummary::decl(&ts_rs::Config::new()).contains("builtin:"));
         Ok(())
     }
 
