@@ -1,7 +1,7 @@
 diff --git a/jemalloc/Makefile.in b/jemalloc/Makefile.in
 --- a/jemalloc/Makefile.in
 +++ b/jemalloc/Makefile.in
-@@ -508,7 +508,7 @@
+@@ -546,7 +546,7 @@
  	@mkdir -p $(@D)
  	$(CC) $(CFLAGS) -c $(CPPFLAGS) $(CTARGET) $<
  ifdef CC_MM
@@ -10,7 +10,7 @@ diff --git a/jemalloc/Makefile.in b/jemalloc/Makefile.in
  endif
  
  $(C_SYMS): %.sym:
-@@ -532,7 +532,7 @@
+@@ -570,7 +570,7 @@
  	@mkdir -p $(@D)
  	$(CXX) $(CXXFLAGS) -c $(CPPFLAGS) $(CTARGET) $<
  ifdef CC_MM
@@ -19,7 +19,7 @@ diff --git a/jemalloc/Makefile.in b/jemalloc/Makefile.in
  endif
  
  ifneq ($(SOREV),$(SO))
-@@ -589,14 +589,14 @@
+@@ -634,14 +634,14 @@
  	@mkdir -p $(@D)
  	$(CC) $(CFLAGS) -c $(CPPFLAGS) -DJEMALLOC_STRESS_TEST -I$(srcroot)test/include -I$(objroot)test/include $(CTARGET) $<
  ifdef CC_MM
