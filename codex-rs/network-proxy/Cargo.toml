@@ -45,6 +45,10 @@ tokio = { workspace = true, features = ["full"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 url = { workspace = true }
+# rama is held at 0.3.0-alpha.4. rama-crypto 0.3.0 and 0.4.0 (the latest release) pin
+# time =0.3.47, which conflicts with sqlx-core 0.9.1 (time ^0.3.48). rama main has dropped the
+# pin (plabayo/rama#1360) for 0.5, not yet released. Moving matters: rama 0.3.0+ brings
+# hickory-resolver 0.26, which fixes the hickory-proto/-resolver 0.25 advisories in cargo deny.
 rama-core = { version = "=0.3.0-alpha.4" }
 rama-http = { version = "=0.3.0-alpha.4" }
 rama-http-backend = { version = "=0.3.0-alpha.4", features = ["tls"] }
