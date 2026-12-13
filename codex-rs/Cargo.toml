@@ -343,6 +343,10 @@ codex-windows-sandbox-test-support = { path = "windows-sandbox-rs/tests/support"
 core_test_support = { path = "core/tests/common" }
 
 # External
+# Held at 0.12: age 0.13 needs ml-kem 0.3 (kem 0.3.0), while clatter 2.3.0, the latest
+# release, needs ml-kem 0.2. ml-kem 0.2.2+ pins kem =0.3.0-pre.0, and ml-kem 0.2.1 does not
+# compile against kem 0.3.0 (Encapsulate/Decapsulate trait changes). Lift once clatter
+# releases its ml-kem 0.3 version (3.0.0 on its main branch).
 age = "0.12.1"
 ansi-to-tui = "9"
 anyhow = "1"
