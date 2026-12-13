@@ -577,6 +577,12 @@ unicode-width = "=0.2.1"
 url = "2"
 urlencoding = "2.1"
 uuid = "1"
+# Held at 152.2.0: v8 158.1.0 needs pointer-compression sandbox rusty_v8 archives (code-mode-runtime
+# enables v8_enable_sandbox). Codex publishes those as openai/codex rusty-v8-v<version> releases;
+# rusty-v8-v158.1.0 does not exist yet and denoland ships only non-sandbox builds, so no build can
+# link 158.1.0. code-mode-runtime type-checks against 158.1.0 unchanged; v8-poc tests must drop
+# Heap::terminate() (removed in 158). Lift when the release exists; the fork patch below can then go
+# (upstream f5c654e, in 158.1.0).
 v8 = "=152.2.0"
 # Held at 0.16 by the unicode-width pin: vt100 0.17+ requires unicode-width 0.2.2.
 vt100 = "0.16.2"
