@@ -190,7 +190,13 @@ async fn oauth_metadata_fallback_preserves_terminal_failures() -> Result<()> {
             .resolve_metadata()
             .await
             .expect_err("discovery must fail closed");
-        assert!(error.to_string().contains(expected_error), "{error}");
+        let chain = std::iter::successors(Some(&error as &dyn std::error::Error), |error| {
+            error.source()
+        })
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(": ");
+        assert!(chain.contains(expected_error), "{chain}");
         assert_eq!(
             authorization.received_requests().await.unwrap().len(),
             request_count
