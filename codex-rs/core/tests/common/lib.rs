@@ -85,6 +85,19 @@ fn configure_insta_workspace_root_for_snapshot_tests() {
     }
 }
 
+/// Returns the full libtest path of the running test, for tests that re-run themselves in a
+/// child process with `--exact`.
+///
+/// libtest names each test thread after the test, and `#[tokio::test]` polls the test body on
+/// that thread. Reading the name avoids hard-coding generated names such as test-case's
+/// `test_case_<n>_<name>`, which change when cases are added, reordered or renumbered.
+pub fn current_test_name() -> anyhow::Result<String> {
+    match std::thread::current().name() {
+        Some(name) if name != "main" => Ok(name.to_string()),
+        name => anyhow::bail!("not running on a named libtest thread (thread name: {name:?})"),
+    }
+}
+
 #[track_caller]
 pub fn assert_regex_match<'s>(pattern: &str, actual: &'s str) -> regex_lite::Captures<'s> {
     let regex = Regex::new(pattern).expect("failed to compile regex");

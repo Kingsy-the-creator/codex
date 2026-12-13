@@ -171,14 +171,9 @@ async fn git_attribution_runtime_auth_uses_request_destination(
         .expect(1)
         .mount(&server)
         .await;
-    let case = if custom_destination {
-        format!("{mode}_custom_destination")
-    } else {
-        mode.into()
-    };
     run_harness_through_proxy(
         &server,
-        &format!("suite::v2::git_attribution::git_attribution_runtime_auth_uses_request_destination::{case}"),
+        &core_test_support::current_test_name()?,
         /*realtime_target*/ None,
     )
     .await?;

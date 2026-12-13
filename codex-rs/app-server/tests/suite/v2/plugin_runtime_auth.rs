@@ -155,9 +155,10 @@ async fn direct_mutation_initializes_runtime_after_config_reload(
         .await;
     run_harness_through_proxy(
         &server,
-        &format!("suite::v2::plugin_install::runtime_auth_tests::direct_mutation_initializes_runtime_after_config_reload::{operation}_{mode}"),
+        &core_test_support::current_test_name()?,
         /*realtime_target*/ None,
-    ).await?;
+    )
+    .await?;
     let requests = server
         .received_requests()
         .await
