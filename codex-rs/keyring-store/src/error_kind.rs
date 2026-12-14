@@ -32,8 +32,9 @@ pub(super) fn classify(error: &CredentialStoreError) -> ErrorKind {
             }
         }
         #[cfg(target_os = "windows")]
-        if let Some(error) = error.downcast_ref::<keyring::windows::Error>() {
-            return match error.0 {
+        if let Some(error) = error.downcast_ref::<windows_native_keyring_store::WindowsErrorCode>()
+        {
+            return match error.value() {
                 1312 => ErrorKind::NotConnected,  // ERROR_NO_SUCH_LOGON_SESSION
                 5 => ErrorKind::PermissionDenied, // ERROR_ACCESS_DENIED
                 50 => ErrorKind::Unsupported,     // ERROR_NOT_SUPPORTED

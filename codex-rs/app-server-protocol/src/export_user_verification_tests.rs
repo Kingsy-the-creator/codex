@@ -8,7 +8,7 @@ use pretty_assertions::assert_eq;
 
 #[test]
 fn verification_mode_is_removed_from_flattened_typescript_only_for_stable_exports() -> Result<()> {
-    let generated = McpServerElicitationRequestParams::export_to_string()?;
+    let generated = McpServerElicitationRequestParams::export_to_string(&ts_rs::Config::new())?;
     assert!(generated.contains(MODE));
     let filtered = filter_ts(&generated);
     assert!(!filtered.contains(MODE));
@@ -23,7 +23,11 @@ fn verification_mode_is_removed_from_flattened_typescript_only_for_stable_export
 
 #[test]
 fn verification_mode_is_removed_from_inline_json_without_changing_other_modes() -> Result<()> {
-    let generated = serde_json::to_value(schemars::schema_for!(McpServerElicitationRequestParams))?;
+    let generated = serde_json::to_value(
+        crate::export::export_schema_settings()
+            .into_generator()
+            .into_root_schema_for::<McpServerElicitationRequestParams>(),
+    )?;
     assert!(generated.to_string().contains(MODE));
     let mut expected = generated.clone();
     let modes = expected["oneOf"].as_array_mut().expect("flattened modes");

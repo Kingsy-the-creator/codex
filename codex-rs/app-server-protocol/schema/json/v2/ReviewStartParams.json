@@ -41,8 +41,8 @@
             }
           },
           "required": [
-            "branch",
-            "type"
+            "type",
+            "branch"
           ],
           "title": "BaseBranchReviewTarget",
           "type": "object"
@@ -69,8 +69,8 @@
             }
           },
           "required": [
-            "sha",
-            "type"
+            "type",
+            "sha"
           ],
           "title": "CommitReviewTarget",
           "type": "object"
@@ -90,8 +90,8 @@
             }
           },
           "required": [
-            "instructions",
-            "type"
+            "type",
+            "instructions"
           ],
           "title": "CustomReviewTarget",
           "type": "object"
@@ -110,7 +110,7 @@
         }
       ],
       "default": null,
-      "description": "Reviews run inline on the supplied thread. Omit this field or pass `inline`. To review on a separate thread, start a thread first and use its id."
+      "description": "Reviews run inline on the supplied thread. Omit this field or pass `inline`.\nTo review on a separate thread, start a thread first and use its id."
     },
     "target": {
       "$ref": "#/definitions/ReviewTarget"
@@ -120,8 +120,8 @@
     }
   },
   "required": [
-    "target",
-    "threadId"
+    "threadId",
+    "target"
   ],
   "title": "ReviewStartParams",
   "type": "object"

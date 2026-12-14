@@ -268,7 +268,13 @@ metrics_exporter = {{ otlp-http = {{ endpoint = "{}/metrics", protocol = "json" 
         }
     }
     assert_eq!(points.len(), 1);
-    assert_eq!(points[0]["asInt"], json!(1250001));
+    // OTLP JSON encodes 64-bit integers as decimal strings (opentelemetry-proto 0.33+);
+    // receivers accept either a string or a number.
+    let as_int = &points[0]["asInt"];
+    assert!(
+        *as_int == json!("1250001") || *as_int == json!(1250001),
+        "unexpected asInt {as_int}"
+    );
     let attrs: std::collections::BTreeMap<_, _> = points[0]["attributes"]
         .as_array()
         .expect("attributes")

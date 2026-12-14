@@ -98,6 +98,8 @@ impl std::fmt::Debug for RetainedUserMessage {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+// Keeps schemars 0.8 generic naming; schemars 1 would number same-named instances.
+#[schemars(rename = "Ordered_for_{T}")]
 struct Ordered<T> {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     revision: Option<codex_protocol::ResponseItemId>,

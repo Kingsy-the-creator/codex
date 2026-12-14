@@ -1,8 +1,10 @@
-use keyring::Entry;
-use keyring::Error as KeyringError;
+use keyring_core::Entry;
+use keyring_core::Error as KeyringError;
 use std::error::Error;
 use std::fmt;
 use std::fmt::Debug;
+use std::sync::Mutex;
+use std::sync::PoisonError;
 use tracing::trace;
 
 pub enum CredentialStoreError {
@@ -74,16 +76,65 @@ pub trait KeyringStore: Debug + Send + Sync {
 #[derive(Debug, Clone, Copy)]
 pub struct DefaultKeyringStore;
 
+static DEFAULT_STORE_INIT: Mutex<()> = Mutex::new(());
+
+/// Installs the platform credential store as keyring-core's default unless one is already set,
+/// so a store a test installed first is kept. A failed initialisation is retried on the next
+/// call and its native error is returned for classification.
+fn ensure_default_store() -> Result<(), KeyringError> {
+    if keyring_core::get_default_store().is_some() {
+        return Ok(());
+    }
+    let _guard = DEFAULT_STORE_INIT
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
+    if keyring_core::get_default_store().is_none() {
+        keyring_core::set_default_store(platform_store()?);
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn platform_store() -> Result<std::sync::Arc<keyring_core::CredentialStore>, KeyringError> {
+    Ok(windows_native_keyring_store::Store::new()?)
+}
+
+#[cfg(target_os = "macos")]
+fn platform_store() -> Result<std::sync::Arc<keyring_core::CredentialStore>, KeyringError> {
+    Ok(apple_native_keyring_store::keychain::Store::new()?)
+}
+
+#[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "openbsd"))]
+fn platform_store() -> Result<std::sync::Arc<keyring_core::CredentialStore>, KeyringError> {
+    Ok(zbus_secret_service_keyring_store::Store::new()?)
+}
+
+#[cfg(not(any(
+    target_os = "windows",
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "freebsd",
+    target_os = "openbsd"
+)))]
+fn platform_store() -> Result<std::sync::Arc<keyring_core::CredentialStore>, KeyringError> {
+    Err(KeyringError::NoDefaultStore)
+}
+
+fn new_entry(service: &str, account: &str) -> Result<Entry, CredentialStoreError> {
+    ensure_default_store().map_err(CredentialStoreError::new)?;
+    Entry::new(service, account).map_err(CredentialStoreError::new)
+}
+
 impl KeyringStore for DefaultKeyringStore {
     fn load(&self, service: &str, account: &str) -> Result<Option<String>, CredentialStoreError> {
         trace!("keyring.load start");
-        let entry = Entry::new(service, account).map_err(CredentialStoreError::new)?;
+        let entry = new_entry(service, account)?;
         match entry.get_password() {
             Ok(password) => {
                 trace!("keyring.load success");
                 Ok(Some(password))
             }
-            Err(keyring::Error::NoEntry) => {
+            Err(KeyringError::NoEntry) => {
                 trace!("keyring.load no entry");
                 Ok(None)
             }
@@ -96,7 +147,7 @@ impl KeyringStore for DefaultKeyringStore {
 
     fn save(&self, service: &str, account: &str, value: &str) -> Result<(), CredentialStoreError> {
         trace!("keyring.save start");
-        let entry = Entry::new(service, account).map_err(CredentialStoreError::new)?;
+        let entry = new_entry(service, account)?;
         match entry.set_password(value) {
             Ok(()) => {
                 trace!("keyring.save success");
@@ -111,13 +162,13 @@ impl KeyringStore for DefaultKeyringStore {
 
     fn delete(&self, service: &str, account: &str) -> Result<bool, CredentialStoreError> {
         trace!("keyring.delete start");
-        let entry = Entry::new(service, account).map_err(CredentialStoreError::new)?;
+        let entry = new_entry(service, account)?;
         match entry.delete_credential() {
             Ok(()) => {
                 trace!("keyring.delete success");
                 Ok(true)
             }
-            Err(keyring::Error::NoEntry) => {
+            Err(KeyringError::NoEntry) => {
                 trace!("keyring.delete no entry");
                 Ok(false)
             }
@@ -132,13 +183,24 @@ impl KeyringStore for DefaultKeyringStore {
 pub mod tests {
     use super::CredentialStoreError;
     use super::KeyringStore;
-    use keyring::Error as KeyringError;
-    use keyring::credential::CredentialApi as _;
-    use keyring::mock::MockCredential;
+    use keyring_core::Error as KeyringError;
+    use keyring_core::api::CredentialApi as _;
+    use keyring_core::mock::CredData;
+    use std::cell::RefCell;
     use std::collections::HashMap;
     use std::sync::Arc;
     use std::sync::Mutex;
     use std::sync::PoisonError;
+
+    pub use keyring_core::mock::Cred as MockCredential;
+
+    /// Creates an empty keyring-core mock credential for `account`.
+    pub fn new_mock_credential(account: &str) -> MockCredential {
+        MockCredential {
+            specifiers: (String::new(), account.to_string()),
+            inner: Mutex::new(RefCell::new(CredData::default())),
+        }
+    }
 
     #[derive(Default, Clone, Debug)]
     pub struct MockKeyringStore {
@@ -153,7 +215,7 @@ pub mod tests {
                 .unwrap_or_else(PoisonError::into_inner);
             guard
                 .entry(account.to_string())
-                .or_insert_with(|| Arc::new(MockCredential::default()))
+                .or_insert_with(|| Arc::new(new_mock_credential(account)))
                 .clone()
         }
 

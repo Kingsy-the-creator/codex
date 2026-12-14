@@ -37,7 +37,7 @@ fn write_chatgpt_auth_with_claims(
     let id_token = jsonwebtoken::encode(
         &jsonwebtoken::Header::default(),
         &serde_json::json!({"https://api.openai.com/auth": claims}),
-        &jsonwebtoken::EncodingKey::from_secret(b"executor-auth-test"),
+        &jsonwebtoken::EncodingKey::from_secret(b"executor-auth-test").unwrap(),
     )
     .unwrap();
     std::fs::write(
@@ -362,7 +362,7 @@ async fn executor_concurrent_rotation_checks_identity_before_refresh() {
         let expired = jsonwebtoken::encode(
             &jsonwebtoken::Header::default(),
             &serde_json::json!({"exp": chrono::Utc::now().timestamp() - 60}),
-            &jsonwebtoken::EncodingKey::from_secret(b"executor-auth-test"),
+            &jsonwebtoken::EncodingKey::from_secret(b"executor-auth-test").unwrap(),
         )
         .unwrap();
         for (account, user) in [
@@ -472,7 +472,7 @@ async fn executor_refresh_survives_cancelled_caller() {
         jsonwebtoken::encode(
             &jsonwebtoken::Header::default(),
             &serde_json::json!({"exp": chrono::Utc::now().timestamp() - 60}),
-            &jsonwebtoken::EncodingKey::from_secret(b"executor-auth-test"),
+            &jsonwebtoken::EncodingKey::from_secret(b"executor-auth-test").unwrap(),
         )
         .unwrap()
     } else {

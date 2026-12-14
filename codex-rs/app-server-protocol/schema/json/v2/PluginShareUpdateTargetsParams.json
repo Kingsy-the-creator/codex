@@ -22,8 +22,8 @@
         }
       },
       "required": [
-        "principalId",
         "principalType",
+        "principalId",
         "role"
       ],
       "type": "object"
@@ -59,8 +59,8 @@
     }
   },
   "required": [
-    "discoverability",
     "remotePluginId",
+    "discoverability",
     "shareTargets"
   ],
   "title": "PluginShareUpdateTargetsParams",

@@ -137,7 +137,10 @@ pub fn build_id(build_commit: &str, target: &str) -> Option<String> {
     }
     let identity = format!("git:{}:{target}", build_commit.to_ascii_lowercase());
     let digest = Sha256::digest(identity.as_bytes());
-    Some(format!("sha256:{digest:x}"))
+    Some(format!(
+        "sha256:{digest_hex}",
+        digest_hex = hex::encode(digest)
+    ))
 }
 
 impl fmt::Display for BuildInfo {

@@ -577,10 +577,19 @@ async fn mutations_require_explicit_successful_grpc_status() {
             if expect_success {
                 result.unwrap();
             } else {
-                assert!(matches!(
-                    result,
-                    Err(MutationError::OutcomeUnknown(Error::InvalidResponse))
-                ));
+                // tonic itself reports a missing final status as Unknown; either way the
+                // mutation's outcome must stay unknown rather than succeed.
+                assert!(
+                    matches!(
+                        &result,
+                        Err(MutationError::OutcomeUnknown(Error::InvalidResponse))
+                    ) || matches!(
+                        &result,
+                        Err(MutationError::OutcomeUnknown(Error::Rpc(status)))
+                            if status.code == tonic::Code::Unknown as i32
+                    ),
+                    "{method} initial={initial_status:?} message={include_message}: {result:?}"
+                );
             }
             fixture.requests.recv().await.unwrap();
             assert!(fixture.requests.try_recv().is_err());

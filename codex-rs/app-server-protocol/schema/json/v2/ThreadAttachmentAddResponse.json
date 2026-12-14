@@ -20,11 +20,11 @@
         "payload": true
       },
       "required": [
-        "attachmentType",
-        "createdAt",
         "id",
+        "attachmentType",
         "identityKey",
-        "payload"
+        "payload",
+        "createdAt"
       ],
       "type": "object"
     },
@@ -47,8 +47,8 @@
     }
   },
   "required": [
-    "attachment",
-    "outcome"
+    "outcome",
+    "attachment"
   ],
   "title": "ThreadAttachmentAddResponse",
   "type": "object"

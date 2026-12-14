@@ -103,6 +103,7 @@ codex-utils-path-uri = { workspace = true }
 chrono = { workspace = true }
 clap = { workspace = true, features = ["derive"] }
 futures = { workspace = true }
+hex = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
@@ -150,7 +151,7 @@ flate2 = { workspace = true }
 hmac = { workspace = true }
 http = { workspace = true }
 insta = { workspace = true }
-keyring = { workspace = true }
+keyring-core = { workspace = true }
 opentelemetry = { workspace = true }
 opentelemetry_sdk = { workspace = true }
 pretty_assertions = { workspace = true }

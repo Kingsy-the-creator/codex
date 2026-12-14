@@ -8,7 +8,7 @@ export type NetworkRequirements = { enabled: boolean | null, httpPort: number | 
 /**
  * Canonical managed network permission map.
  */
-domains: { [key in string]?: NetworkDomainPermission } | null,
+domains: { [key in string]: NetworkDomainPermission } | null,
 /**
  * Host patterns routed to network approval before ordinary allow rules.
  */
@@ -29,7 +29,7 @@ deniedDomains: Array<string> | null,
 /**
  * Canonical managed unix socket permission map.
  */
-unixSockets: { [key in string]?: NetworkUnixSocketPermission } | null,
+unixSockets: { [key in string]: NetworkUnixSocketPermission } | null,
 /**
  * Legacy compatibility view derived from `unix_sockets`.
  */

@@ -67,7 +67,7 @@ fn stdin_chatgpt_account_must_match_the_token_claim() -> anyhow::Result<()> {
     let token = jsonwebtoken::encode(
         &jsonwebtoken::Header::default(),
         &claims,
-        &jsonwebtoken::EncodingKey::from_secret(b"test"),
+        &jsonwebtoken::EncodingKey::from_secret(b"test")?,
     )?;
     let line = format!("{token}\n");
     for account_id in [None, Some("alderaan".to_string())] {

@@ -18,8 +18,8 @@
         }
       },
       "required": [
-        "last",
-        "total"
+        "total",
+        "last"
       ],
       "type": "object"
     },
@@ -52,11 +52,11 @@
         }
       },
       "required": [
-        "cachedInputTokens",
+        "totalTokens",
         "inputTokens",
+        "cachedInputTokens",
         "outputTokens",
-        "reasoningOutputTokens",
-        "totalTokens"
+        "reasoningOutputTokens"
       ],
       "type": "object"
     }
@@ -74,8 +74,8 @@
   },
   "required": [
     "threadId",
-    "tokenUsage",
-    "turnId"
+    "turnId",
+    "tokenUsage"
   ],
   "title": "ThreadTokenUsageUpdatedNotification",
   "type": "object"

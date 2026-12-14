@@ -40,7 +40,6 @@ pub enum CargoBinError {
 /// In `cargo test`, `CARGO_BIN_EXE_*` env vars are absolute.
 /// In `bazel test`, `CARGO_BIN_EXE_*` env vars are rlocationpaths, intended to be consumed by `rlocation`.
 /// This helper allows callers to transparently support both.
-#[allow(deprecated)]
 pub fn cargo_bin(name: &str) -> Result<PathBuf, CargoBinError> {
     let env_keys = cargo_bin_env_keys(name);
     for key in &env_keys {
@@ -48,29 +47,37 @@ pub fn cargo_bin(name: &str) -> Result<PathBuf, CargoBinError> {
             return resolve_bin_from_env(key, value);
         }
     }
-    match assert_cmd::Command::cargo_bin(name) {
-        Ok(cmd) => {
-            let mut path = PathBuf::from(cmd.get_program());
-            if !path.is_absolute() {
-                path = std::env::current_dir()
-                    .map_err(|source| CargoBinError::CurrentDir { source })?
-                    .join(path);
-            }
-            if path.exists() {
-                Ok(path)
-            } else {
-                Err(CargoBinError::ResolvedPathDoesNotExist {
-                    key: "assert_cmd::Command::cargo_bin".to_owned(),
-                    path,
-                })
-            }
-        }
-        Err(err) => Err(CargoBinError::NotFound {
+    cargo_bin_from_profile_dir(name, env_keys)
+}
+
+/// How many directories above a test executable to search for a binary: the deepest layout is
+/// `<profile>/build/<package>/<hash>/out/<test executable>`.
+const MAX_PROFILE_DIR_DEPTH: usize = 5;
+
+/// Finds a binary that Cargo built for another package in the workspace.
+///
+/// Cargo only exports `CARGO_BIN_EXE_*` for binaries of the package under test, but it places
+/// every binary in the profile directory (`target/<profile>/`). Test executables used to live
+/// one level below that directory, in `deps/`; since Cargo 1.100 they live in
+/// `build/<package>/<hash>/out/`, so search upwards instead of assuming a depth.
+fn cargo_bin_from_profile_dir(name: &str, env_keys: Vec<String>) -> Result<PathBuf, CargoBinError> {
+    let current_exe =
+        std::env::current_exe().map_err(|source| CargoBinError::CurrentExe { source })?;
+    let file_name = format!("{name}{}", std::env::consts::EXE_SUFFIX);
+    current_exe
+        .ancestors()
+        .skip(1)
+        .take(MAX_PROFILE_DIR_DEPTH)
+        .map(|dir| dir.join(&file_name))
+        .find(|path| path.is_file())
+        .ok_or_else(|| CargoBinError::NotFound {
             name: name.to_owned(),
             env_keys,
-            fallback: format!("assert_cmd fallback failed: {err}"),
-        }),
-    }
+            fallback: format!(
+                "no {file_name} in the {MAX_PROFILE_DIR_DEPTH} directories above {}",
+                current_exe.display()
+            ),
+        })
 }
 
 fn cargo_bin_env_keys(name: &str) -> Vec<String> {

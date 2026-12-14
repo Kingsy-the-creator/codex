@@ -11,8 +11,8 @@
         }
       },
       "required": [
-        "action",
-        "host"
+        "host",
+        "action"
       ],
       "type": "object"
     },
@@ -35,11 +35,12 @@
         },
         {
           "additionalProperties": false,
-          "description": "User has approved this command and wants to apply the proposed execpolicy amendment so future matching commands are permitted.",
+          "description": "User has approved this command and wants to apply the proposed execpolicy\namendment so future matching commands are permitted.",
           "properties": {
             "approved_execpolicy_amendment": {
               "properties": {
                 "proposed_execpolicy_amendment": {
+                  "description": "Proposed execpolicy change to allow commands starting with this prefix.\n\nThe `command` tokens form the prefix that would be added as an execpolicy\n`prefix_rule(..., decision=\"allow\")`, letting the agent bypass approval for\ncommands that start with this token sequence.",
                   "items": {
                     "type": "string"
                   },
@@ -59,14 +60,14 @@
           "type": "object"
         },
         {
-          "description": "User has approved this request and wants future prompts in the same session-scoped approval cache to be automatically approved for the remainder of the session.",
+          "description": "User has approved this request and wants future prompts in the same\nsession-scoped approval cache to be automatically approved for the\nremainder of the session.",
           "enum": [
             "approved_for_session"
           ],
           "type": "string"
         },
         {
-          "description": "User has approved this MCP tool call and wants to amend its policy so matching future calls are automatically approved across sessions.",
+          "description": "User has approved this MCP tool call and wants to amend its policy so\nmatching future calls are automatically approved across sessions.",
           "enum": [
             "approved_mcp_policy_amendment"
           ],
@@ -74,7 +75,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "User chose to persist a network policy rule (allow/deny) for future requests to the same host.",
+          "description": "User chose to persist a network policy rule (allow/deny) for future\nrequests to the same host.",
           "properties": {
             "network_policy_amendment": {
               "properties": {
@@ -96,7 +97,7 @@
         },
         {
           "additionalProperties": false,
-          "description": "User has denied this command and the agent should not execute it, but it should continue the session and try something else.",
+          "description": "User has denied this command and the agent should not execute it, but\nit should continue the session and try something else.",
           "properties": {
             "denied": {
               "properties": {
@@ -124,7 +125,7 @@
           "type": "string"
         },
         {
-          "description": "User has denied this command and the agent should not do anything until the user's next command.",
+          "description": "User has denied this command and the agent should not do anything until\nthe user's next command.",
           "enum": [
             "abort"
           ],

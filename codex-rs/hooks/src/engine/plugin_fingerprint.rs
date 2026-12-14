@@ -87,5 +87,5 @@ pub(super) fn plugin_content_hash(
         }
     }
     check_cancelled()?;
-    Ok(format!("sha256:{:x}", hash.finalize()))
+    Ok(format!("sha256:{}", hex::encode(hash.finalize())))
 }

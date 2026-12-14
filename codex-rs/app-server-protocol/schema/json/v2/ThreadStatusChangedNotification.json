@@ -75,8 +75,8 @@
             }
           },
           "required": [
-            "activeFlags",
-            "type"
+            "type",
+            "activeFlags"
           ],
           "title": "ActiveThreadStatus",
           "type": "object"
@@ -93,8 +93,8 @@
     }
   },
   "required": [
-    "status",
-    "threadId"
+    "threadId",
+    "status"
   ],
   "title": "ThreadStatusChangedNotification",
   "type": "object"

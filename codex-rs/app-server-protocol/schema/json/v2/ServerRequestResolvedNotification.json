@@ -22,8 +22,8 @@
     }
   },
   "required": [
-    "requestId",
-    "threadId"
+    "threadId",
+    "requestId"
   ],
   "title": "ServerRequestResolvedNotification",
   "type": "object"

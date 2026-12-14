@@ -1,11 +1,9 @@
 use codex_utils_absolute_path::AbsolutePathBuf;
 use codex_utils_redacted_string::RedactedString;
 use schemars::JsonSchema;
-use schemars::r#gen::SchemaGenerator;
-use schemars::schema::InstanceType;
-use schemars::schema::Metadata;
-use schemars::schema::Schema;
-use schemars::schema::SchemaObject;
+use schemars::Schema;
+use schemars::SchemaGenerator;
+use schemars::json_schema;
 use serde::Deserialize;
 use serde::Serialize;
 use serde_json::Value;
@@ -190,8 +188,8 @@ pub enum ApprovalsReviewer {
 }
 
 impl JsonSchema for ApprovalsReviewer {
-    fn schema_name() -> String {
-        "ApprovalsReviewer".to_string()
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "ApprovalsReviewer".into()
     }
 
     fn json_schema(_generator: &mut SchemaGenerator) -> Schema {
@@ -272,21 +270,15 @@ impl Default for ShellEnvironmentPolicy {
 }
 
 fn string_enum_schema_with_description(values: &[&str], description: &str) -> Schema {
-    let mut schema = SchemaObject {
-        instance_type: Some(InstanceType::String.into()),
-        metadata: Some(Box::new(Metadata {
-            description: Some(description.to_string()),
-            ..Default::default()
-        })),
-        ..Default::default()
-    };
-    schema.enum_values = Some(
-        values
-            .iter()
-            .map(|value| Value::String((*value).to_string()))
-            .collect(),
-    );
-    Schema::Object(schema)
+    let values: Vec<Value> = values
+        .iter()
+        .map(|value| Value::String((*value).to_string()))
+        .collect();
+    json_schema!({
+        "type": "string",
+        "description": description,
+        "enum": values,
+    })
 }
 
 #[derive(
@@ -348,7 +340,8 @@ pub enum MultiAgentMode {
     Proactive,
 }
 
-#[derive(Deserialize)]
+// schemars 1 follows `serde(from)`, so this wire shape is the JSON schema for `MultiAgentMode`.
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 enum MultiAgentModeWire {
     None,

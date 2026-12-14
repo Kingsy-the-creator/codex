@@ -38,8 +38,8 @@
         }
       },
       "required": [
-        "failureStage",
         "itemType",
+        "failureStage",
         "message"
       ],
       "type": "object"
@@ -100,9 +100,9 @@
         }
       },
       "required": [
-        "failures",
         "itemType",
-        "successes"
+        "successes",
+        "failures"
       ],
       "type": "object"
     },

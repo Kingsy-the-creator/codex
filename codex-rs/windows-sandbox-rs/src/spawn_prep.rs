@@ -2,8 +2,13 @@ use crate::acl::add_allow_ace;
 use crate::acl::add_deny_write_ace;
 use crate::acl::allow_null_device;
 use crate::acl::ensure_allow_write_aces;
+use crate::acl::grant_read_execute_aces;
+use crate::acl::path_has_null_dacl;
+use crate::acl::path_mask_allows_for_tree;
+use crate::acl::repropagate_inheritable_aces;
 use crate::allow::AllowDenyPaths;
 use crate::allow::compute_allow_paths_for_permissions;
+use crate::cap::LEGACY_READ_SID;
 use crate::cap::load_or_create_cap_sids;
 use crate::cap::workspace_write_cap_sid_for_root;
 use crate::cap::workspace_write_root_contains_path;
@@ -16,15 +21,21 @@ use crate::env::inherit_path_env;
 use crate::env::normalize_null_device_env;
 use crate::identity::SandboxCreds;
 use crate::identity::require_logon_sandbox_creds;
+use crate::logging::debug_log;
+use crate::logging::log_note;
 use crate::logging::log_start;
 use crate::path_normalization::canonicalize_path;
 use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
 use crate::sandbox_utils::ensure_codex_home_exists;
 use crate::sandbox_utils::inject_git_safe_directory;
+use crate::setup::SandboxSetupRequest;
+use crate::setup::SetupRootOverrides;
+use crate::setup::build_payload_roots;
+use crate::setup::current_setup_runtime;
 use crate::setup::effective_write_roots_for_permissions;
 use crate::token::LocalSid;
-use crate::token::create_readonly_token_with_cap;
-use crate::token::create_workspace_write_token_with_caps_from;
+use crate::token::LEGACY_BROAD_RESTRICTING_SIDS;
+use crate::token::create_legacy_restricted_token_from;
 use crate::token::get_current_token_for_restriction;
 use crate::token::get_logon_sid_bytes;
 use crate::workspace_acl::is_command_cwd_root;
@@ -40,6 +51,10 @@ use std::path::Path;
 use std::path::PathBuf;
 use windows_sys::Win32::Foundation::CloseHandle;
 use windows_sys::Win32::Foundation::HANDLE;
+use windows_sys::Win32::Security::CONTAINER_INHERIT_ACE;
+use windows_sys::Win32::Security::OBJECT_INHERIT_ACE;
+use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_EXECUTE;
+use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_READ;
 
 pub(crate) struct SpawnContext {
     pub(crate) permissions: ResolvedWindowsSandboxPermissions,
@@ -162,13 +177,23 @@ pub(crate) fn prepare_legacy_session_security(
                 .iter()
                 .map(|root| root.sid.as_ptr())
                 .collect();
-            let h_token = create_workspace_write_token_with_caps_from(base, cap_ptrs.as_slice());
+            let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
+            let h_token = create_legacy_restricted_token_from(
+                base,
+                cap_ptrs.as_slice(),
+                read_sid.as_ptr(),
+            );
             CloseHandle(base);
             let h_token = h_token?;
             (h_token, None, None, write_root_sids)
         } else {
             let psid = LocalSid::from_string(&caps.readonly)?;
-            let (h_token, _psid) = create_readonly_token_with_cap(psid.as_ptr())?;
+            let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
+            let base = get_current_token_for_restriction()?;
+            let h_token =
+                create_legacy_restricted_token_from(base, &[psid.as_ptr()], read_sid.as_ptr());
+            CloseHandle(base);
+            let h_token = h_token?;
             (h_token, Some(psid), Some(caps.readonly), Vec::new())
         }
     };
@@ -232,6 +257,24 @@ fn matching_root_capability<'a>(
         .max_by_key(|root_sid| workspace_write_root_specificity(&root_sid.root))
 }
 
+/// The write grants for one allowed path: the path itself with its most
+/// specific containing root's SID, or, when no root contains it, each root
+/// inside it with that root's own SID. The second case is the user profile
+/// root, which the effective write roots replace with its children.
+fn write_grants_for_allow_path<'a>(
+    path: &'a Path,
+    root_sids: &'a [RootCapabilitySid],
+) -> Vec<(&'a Path, &'a RootCapabilitySid)> {
+    if let Some(root_sid) = matching_root_capability(path, root_sids) {
+        return vec![(path, root_sid)];
+    }
+    root_sids
+        .iter()
+        .filter(|root_sid| workspace_write_root_contains_path(path, &root_sid.root))
+        .map(|root_sid| (root_sid.root.as_path(), root_sid))
+        .collect()
+}
+
 fn deny_root_capabilities_for_path<'a>(
     path: &Path,
     root_sids: &'a [RootCapabilitySid],
@@ -264,6 +307,209 @@ pub(crate) fn allow_null_device_for_workspace_write(is_workspace_write: bool) {
     }
 }
 
+/// Grant the legacy read SID read and execute on the roots the elevated
+/// backend makes readable (platform folders, the user profile's top-level
+/// entries except credential stores, the cwd and configured readable roots).
+///
+/// The legacy tokens are fully restricted, so they can read only
+/// what a restricting SID is granted. A root is left unchanged when it has a
+/// null DACL (which already grants everything to everyone, and which an
+/// added entry would replace), or when Everyone or a broad restricting SID
+/// already has read and execute that reaches the whole tree. The grants are
+/// inheritable and persist, like the elevated backend's read grants.
+fn grant_legacy_read_roots(
+    permissions: &ResolvedWindowsSandboxPermissions,
+    codex_home: &Path,
+    current_dir: &Path,
+    env_map: &HashMap<String, String>,
+    deny_read_paths: &[PathBuf],
+) -> Result<()> {
+    let request = SandboxSetupRequest {
+        permissions,
+        command_cwd: current_dir,
+        env_map,
+        codex_home,
+        proxy_enforced: false,
+    };
+    let overrides = SetupRootOverrides {
+        deny_read_paths: Some(deny_read_paths.to_vec()),
+        ..Default::default()
+    };
+    let (read_roots, _write_roots) =
+        build_payload_roots(&request, &overrides, current_setup_runtime());
+    let read_sid = LocalSid::from_string(LEGACY_READ_SID)?;
+    let broad_read_sids = LEGACY_BROAD_RESTRICTING_SIDS
+        .iter()
+        .chain(std::iter::once(&"S-1-1-0")) // Everyone
+        .map(|sid| LocalSid::from_string(sid))
+        .collect::<Result<Vec<_>>>()?;
+    let broad_read_ptrs: Vec<*mut c_void> =
+        broad_read_sids.iter().map(LocalSid::as_ptr).collect();
+    let log_dir = codex_home.join(".sandbox");
+    let log = |msg: String| debug_log(&msg, Some(log_dir.as_path()));
+    // A failed grant leaves a whole tree unreadable to the fully restricted
+    // token, so failures go to the daily log, not only the debug log.
+    let log_failure = |msg: String| log_note(&msg, Some(log_dir.as_path()));
+    // CODEX_HOME holds credentials (auth.json) and the elevated backend's
+    // secrets. An inheritable read grant on it would make them readable to
+    // every legacy command. Helper directories under it are granted on their
+    // own.
+    let codex_home_canonical = canonicalize_path(codex_home);
+    // A root's grant counts as done only once its propagation has finished
+    // and been recorded here.
+    let completed_path = log_dir.join("legacy_read_grants_completed.txt");
+    let completed = load_completed_read_grants(&completed_path);
+    for root in read_roots {
+        if canonicalize_path(&root) == codex_home_canonical {
+            log(format!("legacy read grant skipped (CODEX_HOME) for {}", root.display()));
+            continue;
+        }
+        match path_has_null_dacl(&root) {
+            Ok(true) => {
+                log(format!("legacy read grant skipped (null DACL) for {}", root.display()));
+                continue;
+            }
+            Ok(false) => {}
+            Err(error) => {
+                log_failure(format!("legacy read grant failed for {}: {error:#}", root.display()));
+                continue;
+            }
+        }
+        if path_mask_allows_for_tree(
+            &root,
+            &broad_read_ptrs,
+            FILE_GENERIC_READ | FILE_GENERIC_EXECUTE,
+        )
+        .unwrap_or(false)
+        {
+            log(format!("legacy read grant skipped (broad read) for {}", root.display()));
+            continue;
+        }
+        let granted = unsafe {
+            grant_read_execute_aces(
+                &root,
+                &[read_sid.as_ptr()],
+                OBJECT_INHERIT_ACE | CONTAINER_INHERIT_ACE,
+            )
+        };
+        let root_key = canonicalize_path(&root).to_string_lossy().into_owned();
+        match granted {
+            Ok(true) => {
+                log(format!("legacy read grant added for {}", root.display()));
+                record_completed_read_grant(&completed_path, &root_key, &log_failure);
+            }
+            Ok(false) if completed.contains(&root_key) => {
+                log(format!("legacy read grant unchanged for {}", root.display()));
+            }
+            // The grant is on the root but was never recorded as complete, so
+            // an earlier propagation may have been cut short (Codex killed, or
+            // a child failed) and left part of the tree without it.
+            Ok(false)
+                if path_mask_allows_for_tree(
+                    &root,
+                    &[read_sid.as_ptr()],
+                    FILE_GENERIC_READ | FILE_GENERIC_EXECUTE,
+                )
+                .unwrap_or(false) =>
+            {
+                match unsafe { repropagate_inheritable_aces(&root) } {
+                    Ok(()) => {
+                        log(format!("legacy read grant re-propagated for {}", root.display()));
+                        record_completed_read_grant(&completed_path, &root_key, &log_failure);
+                    }
+                    Err(error) => log_failure(format!(
+                        "legacy read grant re-propagation failed for {}: {error:#}",
+                        root.display()
+                    )),
+                }
+            }
+            // A deny on the root made the helper preserve it rather than add
+            // an outranking allow.
+            Ok(false) => log(format!(
+                "legacy read grant not added (deny on root) for {}",
+                root.display()
+            )),
+            Err(error) => {
+                log_failure(format!("legacy read grant failed for {}: {error:#}", root.display()))
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Roots whose legacy read grant finished propagating, one canonical path per
+/// line. A missing or unreadable record means none.
+fn load_completed_read_grants(path: &Path) -> std::collections::HashSet<String> {
+    std::fs::read_to_string(path)
+        .map(|text| text.lines().map(str::to_owned).collect())
+        .unwrap_or_default()
+}
+
+fn record_completed_read_grant(path: &Path, root_key: &str, log_failure: &dyn Fn(String)) {
+    use std::io::Write as _;
+    let result = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .and_then(|mut file| writeln!(file, "{root_key}"));
+    if let Err(error) = result {
+        log_failure(format!(
+            "legacy read grant record failed for {root_key} in {}: {error}",
+            path.display()
+        ));
+    }
+}
+
+/// Serialises the legacy ACL setup in this process, so concurrent launches do
+/// not propagate the same trees at once or start a command against a tree
+/// another launch is still granting. Launches from other processes are not
+/// serialised.
+static LEGACY_ACL_RULES_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// The owned inputs of the legacy ACL setup, so an async spawn can run it on
+/// a blocking thread. It derives the same SIDs as
+/// `prepare_legacy_session_security` from the persisted capability SIDs.
+pub(crate) struct LegacyAclSetup {
+    pub(crate) permissions: ResolvedWindowsSandboxPermissions,
+    pub(crate) codex_home: PathBuf,
+    pub(crate) cwd: PathBuf,
+    pub(crate) current_dir: PathBuf,
+    pub(crate) env_map: HashMap<String, String>,
+    pub(crate) deny_write_paths: Vec<PathBuf>,
+    pub(crate) uses_write_capabilities: bool,
+    pub(crate) capability_roots: Vec<PathBuf>,
+}
+
+impl LegacyAclSetup {
+    pub(crate) fn run(self) -> Result<()> {
+        let (readonly_sid, readonly_sid_str, write_root_sids) = if self.uses_write_capabilities {
+            let write_root_sids =
+                root_capability_sids(&self.codex_home, &self.cwd, self.capability_roots)?;
+            if write_root_sids.is_empty() {
+                anyhow::bail!("workspace-write sandbox has no writable root capability SIDs");
+            }
+            (None, None, write_root_sids)
+        } else {
+            let caps = load_or_create_cap_sids(&self.codex_home)?;
+            let readonly_sid = LocalSid::from_string(&caps.readonly)?;
+            (Some(readonly_sid), Some(caps.readonly), Vec::new())
+        };
+        apply_legacy_session_acl_rules(
+            &self.permissions,
+            &self.codex_home,
+            &self.current_dir,
+            &self.env_map,
+            &[],
+            &self.deny_write_paths,
+            LegacyAclSids {
+                readonly_sid: readonly_sid.as_ref(),
+                readonly_sid_str: readonly_sid_str.as_deref(),
+                write_root_sids: &write_root_sids,
+            },
+        )
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn apply_legacy_session_acl_rules(
     permissions: &ResolvedWindowsSandboxPermissions,
@@ -274,6 +520,11 @@ pub(crate) fn apply_legacy_session_acl_rules(
     additional_deny_write_paths: &[PathBuf],
     acl_sids: LegacyAclSids<'_>,
 ) -> Result<()> {
+    // A panic while holding the lock leaves no state to protect, so a
+    // poisoned lock is still usable.
+    let _guard = LEGACY_ACL_RULES_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let AllowDenyPaths { allow, mut deny } =
         compute_allow_paths_for_permissions(permissions, current_dir, env_map);
     unsafe {
@@ -292,10 +543,10 @@ pub(crate) fn apply_legacy_session_acl_rules(
             }
         } else {
             for p in &allow {
-                let Some(root_sid) = matching_root_capability(p, acl_sids.write_root_sids) else {
-                    continue;
-                };
-                let _ = ensure_allow_write_aces(p, &[root_sid.sid.as_ptr()]);
+                for (target, root_sid) in write_grants_for_allow_path(p, acl_sids.write_root_sids)
+                {
+                    let _ = ensure_allow_write_aces(target, &[root_sid.sid.as_ptr()]);
+                }
             }
         }
         for p in &deny {
@@ -303,6 +554,31 @@ pub(crate) fn apply_legacy_session_acl_rules(
                 let _ = add_deny_write_ace(p, root_sid.sid.as_ptr());
             }
         }
+        // CODEX_HOME holds config and helper binaries that later run
+        // unsandboxed. Users is a restricting SID, so where CODEX_HOME grants
+        // Users write (a location outside the profile, such as under C:\),
+        // the sandbox could otherwise rewrite it. Writable roots inside
+        // CODEX_HOME keep working: their explicit allow outranks this
+        // inherited deny.
+        let codex_home_deny_sids = acl_sids
+            .readonly_sid
+            .into_iter()
+            .chain(acl_sids.write_root_sids.iter().map(|root_sid| &root_sid.sid));
+        for sid in codex_home_deny_sids {
+            if let Err(error) = add_deny_write_ace(codex_home, sid.as_ptr()) {
+                log_note(
+                    &format!("CODEX_HOME write deny failed for {}: {error:#}", codex_home.display()),
+                    Some(codex_home.join(".sandbox").as_path()),
+                );
+            }
+        }
+        grant_legacy_read_roots(
+            permissions,
+            codex_home,
+            current_dir,
+            env_map,
+            additional_deny_read_paths,
+        )?;
         if !additional_deny_read_paths.is_empty() {
             if let Some(readonly_sid) = acl_sids.readonly_sid {
                 let Some(readonly_sid_str) = acl_sids.readonly_sid_str else {
@@ -453,6 +729,7 @@ mod tests {
     use super::prepare_legacy_spawn_context;
     use super::prepare_spawn_context_common;
     use super::root_capability_sids;
+    use super::write_grants_for_allow_path;
     use crate::cap::load_or_create_cap_sids;
     use crate::cap::workspace_write_cap_sid_for_root;
     use crate::resolved_permissions::ResolvedWindowsSandboxPermissions;
@@ -675,6 +952,55 @@ mod tests {
 
         assert_eq!(deny_sid_strs, vec![workspace_sid, nested_sid]);
         assert!(!deny_sid_strs.contains(&unrelated_sid));
+    }
+
+    #[test]
+    fn legacy_write_grants_reach_roots_expanded_from_an_allowed_parent() {
+        let temp = TempDir::new().expect("tempdir");
+        let codex_home = temp.path().join("codex-home");
+        let profile = temp.path().join("profile");
+        let documents = profile.join("Documents");
+        let projects = profile.join("projects");
+        let nested = documents.join("notes");
+        std::fs::create_dir_all(&codex_home).expect("create codex home");
+        std::fs::create_dir_all(&nested).expect("create nested dir");
+        std::fs::create_dir_all(&projects).expect("create projects");
+
+        let root_sids = root_capability_sids(
+            &codex_home,
+            &profile,
+            vec![documents.clone(), projects.clone()],
+        )
+        .expect("root capabilities");
+        let sid_for = |root: &Path| {
+            root_sids
+                .iter()
+                .find(|root_sid| root_sid.root == root)
+                .expect("root sid")
+                .sid_str
+                .clone()
+        };
+
+        // The allowed path is the parent the roots were expanded from, so no
+        // root contains it: each root gets its own SID on itself.
+        let grants = write_grants_for_allow_path(&profile, &root_sids)
+            .into_iter()
+            .map(|(target, root_sid)| (target.to_path_buf(), root_sid.sid_str.clone()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            grants,
+            vec![
+                (documents.clone(), sid_for(&documents)),
+                (projects.clone(), sid_for(&projects)),
+            ]
+        );
+
+        // A path inside a root keeps the containing root's SID on itself.
+        let grants = write_grants_for_allow_path(&nested, &root_sids)
+            .into_iter()
+            .map(|(target, root_sid)| (target.to_path_buf(), root_sid.sid_str.clone()))
+            .collect::<Vec<_>>();
+        assert_eq!(grants, vec![(nested.clone(), sid_for(&documents))]);
     }
 
     #[test]

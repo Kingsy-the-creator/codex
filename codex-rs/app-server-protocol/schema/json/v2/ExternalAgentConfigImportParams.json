@@ -39,8 +39,8 @@
         }
       },
       "required": [
-        "description",
-        "itemType"
+        "itemType",
+        "description"
       ],
       "type": "object"
     },
@@ -175,8 +175,8 @@
         }
       },
       "required": [
-        "cwd",
-        "path"
+        "path",
+        "cwd"
       ],
       "type": "object"
     },
@@ -211,14 +211,14 @@
       "type": "array"
     },
     "migrationSource": {
-      "description": "Migration-source selector used to produce the migration items. Pass the same value to detection and import; missing or unrecognized values use the default source.",
+      "description": "Migration-source selector used to produce the migration items. Pass the same value to\ndetection and import; missing or unrecognized values use the default source.",
       "type": [
         "string",
         "null"
       ]
     },
     "providerId": {
-      "description": "Opaque provider identifier supplied by the caller for analytics attribution and import history display. This does not select the migration source.",
+      "description": "Opaque provider identifier supplied by the caller for analytics attribution and import\nhistory display. This does not select the migration source.",
       "type": [
         "string",
         "null"

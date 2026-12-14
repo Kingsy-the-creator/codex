@@ -73,18 +73,7 @@ async fn steer_joins_existing_turn_without_extending_sampling(
     critical_path_timing: bool,
 ) -> anyhow::Result<()> {
     if std::env::var_os(SUBPROCESS_ENV_VAR).is_none() {
-        let case = match finish {
-            Finish::Reply => "reply",
-            Finish::Interrupt => "interrupt",
-        };
-        let capture = if critical_path_timing {
-            "enabled"
-        } else {
-            "disabled"
-        };
-        let test_name = format!(
-            "suite::turn_phase_trace::steer_joins_existing_turn_without_extending_sampling::{case}_{capture}"
-        );
+        let test_name = core_test_support::current_test_name()?;
         let output = Command::new(std::env::current_exe()?)
             .arg("--exact")
             .arg(&test_name)

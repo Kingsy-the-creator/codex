@@ -1,8 +1,8 @@
 diff --git a/build.rs b/build.rs
 --- a/build.rs
 +++ b/build.rs
-@@ -331,7 +331,8 @@
-     run_and_log(&mut cmd, &build_dir.join("config.log"));
+@@ -370,7 +370,8 @@
+     });
  
      // Make:
 -    let make = make_cmd(&host);

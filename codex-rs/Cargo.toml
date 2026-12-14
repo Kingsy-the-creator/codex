@@ -337,15 +337,18 @@ codex-utils-stream-parser = { path = "utils/stream-parser" }
 codex-utils-string = { path = "utils/string" }
 codex-utils-template = { path = "utils/template" }
 codex-user-verification = { path = "user-verification" }
-codex-v8-poc = { path = "v8-poc" }
 codex-workload-identity = { path = "workload-identity" }
 codex-windows-sandbox = { path = "windows-sandbox-rs" }
 codex-windows-sandbox-test-support = { path = "windows-sandbox-rs/tests/support" }
 core_test_support = { path = "core/tests/common" }
 
 # External
+# Held at 0.12: age 0.13 needs ml-kem 0.3 (kem 0.3.0), while clatter 2.3.0, the latest
+# release, needs ml-kem 0.2. ml-kem 0.2.2+ pins kem =0.3.0-pre.0, and ml-kem 0.2.1 does not
+# compile against kem 0.3.0 (Encapsulate/Decapsulate trait changes). Lift once clatter
+# releases its ml-kem 0.3 version (3.0.0 on its main branch).
 age = "0.12.1"
-ansi-to-tui = "8.0.1"
+ansi-to-tui = "9"
 anyhow = "1"
 arboard = { version = "3", features = ["wayland-data-control"] }
 arc-swap = "1.9.0"
@@ -361,13 +364,13 @@ aws-smithy-runtime-api = { version = "1", features = ["client", "http-1x"] }
 aws-smithy-types = { version = "1", features = ["http-body-1-x"] }
 aws-types = "1"
 axum = { version = "0.8", default-features = false }
-base64 = "0.22.1"
+base64 = "0.23.1"
 bitflags = "2.13.1"
 blake3 = "1.8.2"
 bm25 = "2.3.2"
 bytes = "1.10.1"
 caseless = "0.2.2"
-chardetng = "0.1.17"
+chardetng = "1.0.0"
 chrono = "0.4.43"
 clap = "4"
 clap_complete = "4"
@@ -380,20 +383,20 @@ clatter = { version = "2.2.0", default-features = false, features = [
     "use-sha",
 ] }
 color-eyre = "0.6.3"
-constant_time_eq = "0.3.1"
+constant_time_eq = "0.6.2"
 crossbeam-channel = "0.5.15"
 crypto_box = { version = "0.9.1", features = ["seal"] }
 crossterm = "0.29.0"
-ctor = "0.6.3"
+ctor = "1.0.14"
 deno_core_icudata = "0.78.0"
 derive_more = "2"
-diffy = "0.4.2"
-dirs = "6"
+diffy = "0.5.2"
+dirs = "7"
 divan = "0.1.21"
-dns-lookup = "3.0.1"
+dns-lookup = "4.0.2"
 dotenvy = "0.15.7"
 dunce = "1.0.4"
-ed25519-dalek = { version = "2.2.0", features = ["pkcs8"] }
+ed25519-dalek = { version = "3.0.0", features = ["alloc", "pkcs8"] }
 encoding_rs = "0.8.35"
 eventsource-stream = "0.2.3"
 file-id = "0.2.3"
@@ -401,12 +404,16 @@ flatbuffers = "25"
 flate2 = "1.1.8"
 futures = { version = "0.3", default-features = false }
 gethostname = "1.1.0"
-gix = { version = "0.89.0", default-features = false, features = ["sha1"] }
-gix-url = "0.40.0"
+gix = { version = "0.91.0", default-features = false, features = ["sha1"] }
+gix-url = "0.41.0"
 glob = "0.3"
 globset = "0.4"
-hmac = "0.12.1"
-http = "1.3.1"
+hex = "0.4.3"
+hmac = "0.13.0"
+# Held below 1.6: http 1.6 makes HeaderValue::from_str/try_from(&str) reject non-ASCII text,
+# and about 90 call sites build header values from text that may be non-ASCII (for example
+# rmcp-client protocol_headers_preserve_utf8_values). Lift after moving those to from_bytes.
+http = "~1.5.0"
 httpdate = "1.0.3"
 hyper-util = { version = "0.1.20", features = ["tokio"] }
 iana-time-zone = "0.1.64"
@@ -419,43 +426,43 @@ include_dir = "0.7.4"
 indexmap = "2.12.0"
 insta = "1.46.3"
 inventory = "0.3.19"
-itertools = "0.14.0"
-jsonptr = { version = "0.7.1", default-features = false }
-jsonwebtoken = "9.3.1"
-keyring = { version = "3.6", default-features = false }
+itertools = "0.15.0"
+jsonptr = { version = "0.8.2", default-features = false }
+jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
+keyring-core = "1.1.0"
 landlock = "0.4.4"
 lazy_static = "1"
 libc = "0.2.182"
 # Keep SQLx's bundled SQLite on a version containing the WAL-reset corruption fix:
 # https://www.sqlite.org/wal.html#the_wal_reset_bug
-libsqlite3-sys = { version = "0.37", default-features = false }
-linkify = "0.11"
+libsqlite3-sys = { version = "0.40", default-features = false }
+linkify = "0.12"
 log = "0.4"
-lru = "0.18.2"
+lru = "0.19.2"
 maplit = "1.0.2"
 memchr = "2.7.6"
 mime_guess = "2.0.5"
 multimap = "0.10.0"
 mxc-sdk = { git = "https://github.com/microsoft/mxc", rev = "b21120168d70befe12356411423266bfef168446" }
-notify = "8.2.0"
+notify = "9.0.0"
 nucleo = { git = "https://github.com/helix-editor/nucleo.git", rev = "4253de9faabb4e5c6d81d946a5e35a90f87347ee" }
 once_cell = "1.20.2"
 openssl-sys = "*"
-opentelemetry = "0.31.0"
-opentelemetry-appender-tracing = "0.31.0"
-opentelemetry-otlp = "0.31.0"
-opentelemetry-semantic-conventions = "0.31.0"
-opentelemetry_sdk = "0.31.0"
+opentelemetry = "0.33.1"
+opentelemetry-appender-tracing = "0.33.1"
+opentelemetry-otlp = "0.33.1"
+opentelemetry-semantic-conventions = "0.33.1"
+opentelemetry_sdk = "0.33.1"
 os_info = "3.12.0"
 owo-colors = "4.3.0"
 pathdiff = "0.2"
 portable-pty = "0.9.0"
 predicates = "3"
 pretty_assertions = "1.4.1"
-pulldown-cmark = { version = "0.10", default-features = false }
-quick-xml = "0.41.0"
-rand = "0.9"
-rand_regex = "0.18.1"
+pulldown-cmark = { version = "0.13", default-features = false }
+quick-xml = "0.42.0"
+rand = "0.10"
+rand_regex = "0.19.0"
 ratatui = { version = "0.30.2", default-features = false, features = [
     "crossterm",
     "layout-cache",
@@ -470,8 +477,8 @@ regex = "1.12.3"
 regex-automata = { version = "0.4.13", default-features = false, features = ["std", "syntax", "unicode", "nfa-pikevm"] }
 regex-lite = "0.1.8"
 regex-syntax = "0.8.8"
-reqwest = { version = "0.12", features = ["cookies"] }
-rmcp = { git = "https://github.com/modelcontextprotocol/rust-sdk", rev = "98a54789b80110ad210495c4ad845c89e1980471", version = "=3.5.1", default-features = false }
+reqwest = { version = "0.13", features = ["cookies", "native-tls"] }
+rmcp = { version = "3.13.0", default-features = false }
 runfiles = { git = "https://github.com/dzbarsky/rules_rust", rev = "b56cbaa8465e74127f1ea216f813cd377295ad81" }
 rustix = { version = "1.1.4", features = ["net"] }
 rustls = { version = "0.23.46", default-features = false, features = [
@@ -480,23 +487,22 @@ rustls = { version = "0.23.46", default-features = false, features = [
 ] }
 rustls-native-certs = "0.8.3"
 rustls-pki-types = "1.14.0"
-schemars = "0.8.22"
+schemars = "1"
 seccompiler = "0.5.0"
 semver = "1.0"
-sentry = "0.46.0"
 serde = { version = "1", features = ["rc"] }
 serde_ignored = "0.1.14"
 serde_json = "1"
 serde_path_to_error = "0.1.20"
 serde_with = "3.17"
 serde_yaml = "0.9"
-serial_test = "3.2.0"
-sha1 = "0.10.6"
+serial_test = "4.0.1"
+sha1 = "0.11.0"
 scopeguard = "1.2.0"
-sha2 = "0.10"
-shlex = "1.3.0"
-signal-hook = "0.3.18"
-similar = "2.7.0"
+sha2 = "0.11"
+shlex = "2.0.1"
+signal-hook = "0.4.6"
+similar = "3.2.1"
 symphonia = { version = "0.6.0", default-features = false, features = [
     "isomp4",
     "mkv",
@@ -505,7 +511,7 @@ symphonia = { version = "0.6.0", default-features = false, features = [
     "wav",
 ] }
 # Keep SQLx versions in sync; when bumping, audit the SQLite constructor deny list in clippy.toml.
-sqlx = { version = "=0.9.0", default-features = false, features = [
+sqlx = { version = "=0.9.1", default-features = false, features = [
     "chrono",
     "json",
     "migrate",
@@ -516,22 +522,22 @@ sqlx = { version = "=0.9.0", default-features = false, features = [
     "uuid",
 ] }
 # Derives and migration embedding do not need query macros or a host SQLite driver.
-sqlx-macros = { version = "=0.9.0", default-features = false, features = ["derive", "migrate"] }
+sqlx-macros = { version = "=0.9.1", default-features = false, features = ["derive", "migrate"] }
 # Preserve the target driver's query-description support without building it on the host.
-sqlx-sqlite = { version = "=0.9.0", default-features = false, features = ["offline"] }
+sqlx-sqlite = { version = "=0.9.1", default-features = false, features = ["offline"] }
 starlark = { version = "0.14.2", default-features = false }
-strum = "0.27.2"
+strum = "0.28.0"
 strum_macros = "0.28.0"
 supports-color = "3.0.2"
-syntect = "5"
 sys-locale = "0.3.2"
-system-configuration = "0.7"
-tar = { version = "=0.4.45", default-features = false }
+system-configuration = "0.8"
+tar = { version = "=0.4.46", default-features = false }
 tempfile = "3.23.0"
 test-log = "0.2.19"
-textwrap = "0.16.2"
+textwrap = "0.16.4"
 thiserror = "2.0.17"
-tikv-jemallocator = "=0.7.0"
+# Exact: the Bazel patches in //patches:tikv-jemalloc-sys_*.patch target this release's tikv-jemalloc-sys 0.8.0 source.
+tikv-jemallocator = "=0.8.0"
 time = "0.3.47"
 tiny_http = "0.12"
 tokio = "1"
@@ -543,39 +549,52 @@ tokio-tungstenite = { version = "0.28.0", features = [
     "rustls-tls-native-roots",
 ] }
 tokio-util = "0.7.18"
-toml = "0.9.5"
-toml_edit = "0.24.0"
+toml = "1.2.3"
+toml_edit = "0.25.21"
 tracing = "0.1.44"
 tracing-appender = "0.2.3"
-tracing-opentelemetry = "0.32.0"
+tracing-opentelemetry = "0.34.0"
 tracing-subscriber = "0.3.22"
 tracing-test = "0.2.5"
-tonic = { version = "0.14.3", default-features = false, features = ["channel", "codegen"] }
-tonic-prost = "0.14.3"
-tree-sitter = "0.25.10"
+tonic = { version = "0.14.10", default-features = false, features = ["channel", "codegen"] }
+tonic-prost = "0.14.10"
+tree-sitter = "0.27.2"
 tree-sitter-bash = "0.25"
+# Exact pin: the PowerShell safety lowering in codex-shell-command is reviewed against this
+# grammar. 0.26.6 adds attached `-name=value` parameters, `&` background jobs and comma lists,
+# and accepts `Get-Content -foo=bar`, which the PowerShell 7 AST fixture records as unsupported.
 tree-sitter-powershell = "=0.26.4"
-ts-rs = "11"
+ts-rs = "12"
 tungstenite = { version = "0.27.0", features = ["deflate", "proxy"] }
 uds_windows = "1.1.0"
 unicode-linebreak = "0.1.5"
 unicode-normalization = "0.1.25"
-unicode-segmentation = "1.12.0"
-unicode-width = "0.2"
+unicode-segmentation = "1.14.0"
+# Pinned: ratatui-core 0.1.2 (latest release) adds one cell per U+FF9E/U+FF9F on top of
+# unicode-width, and unicode-width 0.2.2+ already counts them as one cell, so halfwidth sound
+# marks render two cells wide. Lift once a ratatui-core release requires unicode-width 0.2.3.
+unicode-width = "=0.2.1"
 url = "2"
 urlencoding = "2.1"
 uuid = "1"
+# Held at 152.2.0: v8 158.1.0 needs pointer-compression sandbox rusty_v8 archives (code-mode-runtime
+# enables v8_enable_sandbox). Codex publishes those as openai/codex rusty-v8-v<version> releases;
+# rusty-v8-v158.1.0 does not exist yet and denoland ships only non-sandbox builds, so no build can
+# link 158.1.0. code-mode-runtime type-checks against 158.1.0 unchanged; v8-poc tests must drop
+# Heap::terminate() (removed in 158). Lift when the release exists; the fork patch below can then go
+# (upstream f5c654e, in 158.1.0).
 v8 = "=152.2.0"
+# Held at 0.16 by the unicode-width pin: vt100 0.17+ requires unicode-width 0.2.2.
 vt100 = "0.16.2"
-vtparse = "0.6.2"
+vtparse = "0.7.0"
 walkdir = "2.5.0"
 webbrowser = "1.2.2"
 which = "8"
-whoami = "1.6.1"
+whoami = "2.1.3"
 wildmatch = "2.6.1"
 winapi-util = "0.1.11"
-windows-sys = "0.61.2"
-winreg = "0.55.0"
+windows-sys = "0.101.0"
+winreg = "0.56.0"
 # Keep the zip 2.x feature set. In zip 9, `bzip2-rs` selects the bzip2-sys
 # backend we already build; the default selects libbz2-rs-sys instead.
 zip = { version = "9.0.0", default-features = false, features = [
@@ -588,7 +607,7 @@ zip = { version = "9.0.0", default-features = false, features = [
     "xz",
     "zstd",
 ] }
-zstd = "0.13"
+zstd = "0.14"
 
 wiremock = "0.6"
 zeroize = "1.8.2"
@@ -640,7 +659,6 @@ unwrap_used = "deny"
 ignored = [
     "icu_provider",
     "openssl-sys",
-    "codex-v8-poc",
 ]
 
 [profile.dev]
@@ -680,12 +698,12 @@ opt-level = 0
 # Uncomment to debug local changes.
 # ratatui = { path = "../../ratatui" }
 crossterm = { git = "https://github.com/openai-oss-forks/crossterm", rev = "ed1cdab335221515706178d68495bba2aed1924f" }
-tokio-tungstenite = { git = "https://github.com/openai-oss-forks/tokio-tungstenite", rev = "02cb49fa827411e9279e3688d19ab9e82661b0e8" }
-tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev = "db4be399bc1b8b5de2edb46c7187834edabf7e30" }
+tokio-tungstenite = { git = "https://github.com/openai-oss-forks/tokio-tungstenite", rev = "7a920470d62138955446b64220c7609e46ad770e" }
+tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev = "e19950ef7828cb311e6d51a6bedcebf0192e055c" }
 v8 = { git = "https://github.com/openai-oss-forks/rusty_v8.git", rev = "90a65f887a0c0f048f3784afbcb320b373c8a2e0" }
 
 # Uncomment to debug local changes.
 # rmcp = { path = "../../rust-sdk/crates/rmcp" }
 
 [patch."ssh://git@github.com/openai-oss-forks/tungstenite-rs.git"]
-tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev = "db4be399bc1b8b5de2edb46c7187834edabf7e30" }
+tungstenite = { git = "https://github.com/openai-oss-forks/tungstenite-rs", rev = "e19950ef7828cb311e6d51a6bedcebf0192e055c" }

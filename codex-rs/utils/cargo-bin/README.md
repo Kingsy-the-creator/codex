@@ -11,7 +11,10 @@ Function behavior:
 - `cargo_bin`: reads `CARGO_BIN_EXE_*` environment variables (set by Cargo or
   Bazel) and resolves them via the runfiles manifest when `RUNFILES_MANIFEST_FILE`
   is present. When not under runfiles, it only accepts absolute paths from
-  `CARGO_BIN_EXE_*` and returns an error otherwise.
+  `CARGO_BIN_EXE_*` and returns an error otherwise. When no `CARGO_BIN_EXE_*`
+  variable is set (Cargo only exports them for the package under test), it
+  searches the directories above the test executable for the binary Cargo built
+  into the profile directory.
 - `find_resource!`: used by tests to locate fixtures. It chooses the Bazel
   runfiles resolution path when `RUNFILES_MANIFEST_FILE` is set, otherwise it
   falls back to a `CARGO_MANIFEST_DIR`-relative path for Cargo runs.

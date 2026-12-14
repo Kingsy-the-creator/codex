@@ -26,7 +26,7 @@ serverCapabilities: JsonValue | null,
 /**
  * Opaque `_meta` from the first page of the corresponding MCP tool catalog. Null when unavailable.
  */
-toolListMeta: JsonValue | null, tools: { [key in string]?: Tool },
+toolListMeta: JsonValue | null, tools: { [key in string]: Tool },
 /**
  * Tool discovery failed and no catalog was returned.
  * Null when a catalog is returned, including cached or empty catalogs.

@@ -11,8 +11,8 @@
     }
   },
   "required": [
-    "message",
-    "threadId"
+    "threadId",
+    "message"
   ],
   "title": "GuardianWarningNotification",
   "type": "object"

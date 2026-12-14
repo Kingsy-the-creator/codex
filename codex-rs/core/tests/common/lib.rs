@@ -54,18 +54,18 @@ pub use test_environment::test_target_os;
 
 static TEST_ARG0_PATH_ENTRY: OnceLock<Option<Arg0PathEntryGuard>> = OnceLock::new();
 
-#[ctor]
+#[ctor(unsafe)]
 fn enable_deterministic_unified_exec_process_ids_for_tests() {
     codex_core::test_support::set_thread_manager_test_mode(/*enabled*/ true);
     codex_core::test_support::set_deterministic_process_ids(/*enabled*/ true);
 }
 
-#[ctor]
+#[ctor(unsafe)]
 fn configure_arg0_dispatch_for_test_binaries() {
     let _ = TEST_ARG0_PATH_ENTRY.get_or_init(codex_arg0::arg0_dispatch);
 }
 
-#[ctor]
+#[ctor(unsafe)]
 fn configure_insta_workspace_root_for_snapshot_tests() {
     if std::env::var_os("INSTA_WORKSPACE_ROOT").is_some() {
         return;
@@ -82,6 +82,19 @@ fn configure_insta_workspace_root_for_snapshot_tests() {
         unsafe {
             std::env::set_var("INSTA_WORKSPACE_ROOT", workspace_root);
         }
+    }
+}
+
+/// Returns the full libtest path of the running test, for tests that re-run themselves in a
+/// child process with `--exact`.
+///
+/// libtest names each test thread after the test, and `#[tokio::test]` polls the test body on
+/// that thread. Reading the name avoids hard-coding generated names such as test-case's
+/// `test_case_<n>_<name>`, which change when cases are added, reordered or renumbered.
+pub fn current_test_name() -> anyhow::Result<String> {
+    match std::thread::current().name() {
+        Some(name) if name != "main" => Ok(name.to_string()),
+        name => anyhow::bail!("not running on a named libtest thread (thread name: {name:?})"),
     }
 }
 

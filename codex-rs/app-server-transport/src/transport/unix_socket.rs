@@ -364,7 +364,7 @@ fn protected_socket_path(rendezvous_path: &Path) -> IoResult<std::path::PathBuf>
     })?;
     let path = std::fs::canonicalize(parent)?.join(name);
     let hash = Sha256::digest(path.as_os_str().as_bytes());
-    Ok(codex_uds::shared_daemon_socket_directory()?.join(format!("{hash:x}")))
+    Ok(codex_uds::shared_daemon_socket_directory()?.join(hex::encode(hash)))
 }
 
 pub struct AppServerStartupLock {

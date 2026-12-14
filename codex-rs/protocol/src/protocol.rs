@@ -159,6 +159,8 @@ pub fn strip_user_message_prefix(text: &str) -> &str {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, JsonSchema, TS)]
 #[serde(transparent)]
+// schemars 0.8 always inlined transparent types; keep that shape.
+#[schemars(inline)]
 #[ts(type = "string")]
 pub struct GitSha(pub String);
 
@@ -1333,11 +1335,7 @@ impl WritableRoot {
             }
         }
 
-        if self.path_contains_protected_metadata_name(path) {
-            return false;
-        }
-
-        true
+        !self.path_contains_protected_metadata_name(path)
     }
 
     fn path_contains_protected_metadata_name(&self, path: &Path) -> bool {
@@ -3183,7 +3181,7 @@ pub enum SessionSource {
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, JsonSchema, TS)]
 #[serde(try_from = "String", into = "String")]
-#[schemars(with = "String")]
+#[schemars(with = "String", inline)]
 #[ts(type = "string")]
 pub enum ThreadSource {
     User,
@@ -4990,7 +4988,7 @@ mod tests {
                 .expect("hook properties")
                 .contains_key("builtin")
         );
-        assert!(!HookRunSummary::decl().contains("builtin:"));
+        assert!(!HookRunSummary::decl(&ts_rs::Config::new()).contains("builtin:"));
         Ok(())
     }
 

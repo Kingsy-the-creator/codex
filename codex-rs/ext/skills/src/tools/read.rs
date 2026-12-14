@@ -57,6 +57,8 @@ struct ReadInstallationArgs {
 
 #[derive(Debug, Eq, JsonSchema, PartialEq, Serialize)]
 #[schemars(deny_unknown_fields)]
+// Keeps schemars 0.8 generic naming; schemars 1 would number same-named instances.
+#[schemars(rename = "ReadResponse_for_{M}")]
 struct ReadResponse<M> {
     resource: String,
     contents: String,

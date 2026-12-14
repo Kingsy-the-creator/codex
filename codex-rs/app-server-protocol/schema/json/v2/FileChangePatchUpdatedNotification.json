@@ -14,9 +14,9 @@
         }
       },
       "required": [
-        "diff",
+        "path",
         "kind",
-        "path"
+        "diff"
       ],
       "type": "object"
     },
@@ -97,10 +97,10 @@
     }
   },
   "required": [
-    "changes",
-    "itemId",
     "threadId",
-    "turnId"
+    "turnId",
+    "itemId",
+    "changes"
   ],
   "title": "FileChangePatchUpdatedNotification",
   "type": "object"

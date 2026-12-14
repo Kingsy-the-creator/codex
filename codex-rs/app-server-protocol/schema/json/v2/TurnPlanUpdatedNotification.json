@@ -11,8 +11,8 @@
         }
       },
       "required": [
-        "status",
-        "step"
+        "step",
+        "status"
       ],
       "type": "object"
     },
@@ -46,9 +46,9 @@
     }
   },
   "required": [
-    "plan",
     "threadId",
-    "turnId"
+    "turnId",
+    "plan"
   ],
   "title": "TurnPlanUpdatedNotification",
   "type": "object"

@@ -1,21 +1,21 @@
 //! Ensures credential payloads cannot escape through diagnostic error formatting.
 
 use super::*;
-use keyring::credential::CredentialApi;
 use pretty_assertions::assert_eq;
 
 #[test]
 fn payload_bearing_errors_redact_credentials_and_end_the_source_chain() {
-    let credential = keyring::mock::MockCredential::default();
-    credential.set_password("private-credential-value").unwrap();
+    keyring_core::set_default_store(keyring_core::mock::Store::new().unwrap());
+    let entry = keyring_core::Entry::new("service", "account").unwrap();
+    entry.set_password("private-credential-value").unwrap();
     for (error, message) in [
         (
-            KeyringError::Ambiguous(vec![Box::new(credential) as Box<keyring::Credential>]),
+            KeyringError::Ambiguous(vec![entry]),
             "Entry is matched by 1 credentials",
         ),
         (
             KeyringError::BadEncoding(b"private-credential-value".to_vec()),
-            "Data is not UTF-8 encoded",
+            "Password data is not valid UTF-8",
         ),
     ] {
         let error = CredentialStoreError::new(error);
@@ -46,6 +46,6 @@ fn debug_preserves_native_error_details() {
     )));
     assert_eq!(
         format!("{error:?}"),
-        "Platform secure storage failure: permission denied by keyring",
+        "Platform failure: permission denied by keyring",
     );
 }

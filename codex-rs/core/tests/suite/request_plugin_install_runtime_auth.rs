@@ -205,15 +205,12 @@ async fn resumed_plugin_install_uses_the_threads_account(mode: RuntimeAuthMode) 
         .expect(1)
         .mount(&server)
         .await;
-    let case = match mode {
-        RuntimeAuthMode::DualHeader => "dual_header",
-        RuntimeAuthMode::AssertionOnly => "assertion_only",
-    };
     run_harness_through_proxy(
         &server,
-        &format!("suite::request_plugin_install::runtime_auth_tests::resumed_plugin_install_uses_the_threads_account::{case}"),
+        &core_test_support::current_test_name()?,
         /*realtime_target*/ None,
-    ).await?;
+    )
+    .await?;
     let requests = server
         .received_requests()
         .await

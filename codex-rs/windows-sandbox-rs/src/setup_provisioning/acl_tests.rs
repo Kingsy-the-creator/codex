@@ -123,7 +123,7 @@ fn lock_sandbox_dir_blocks_inherited_write_for_runner_files() {
             offline_username: String::new(),
             online_username: String::new(),
             codex_home: workspace.clone(),
-            command_cwd: workspace.clone(),
+            command_cwd: workspace,
             read_roots: Vec::new(),
             write_roots: Vec::new(),
             deny_read_paths: Vec::new(),

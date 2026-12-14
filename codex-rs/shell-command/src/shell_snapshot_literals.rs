@@ -306,9 +306,11 @@ fn literal_words_with_quoting(
                                         pieces.push(piece.child_by_field_name("value")?);
                                     }
                                     "concatenation" | "string" => pieces.extend(
-                                        (0..piece.named_child_count())
-                                            .rev()
-                                            .filter_map(|index| piece.named_child(index)),
+                                        (0..piece.named_child_count()).rev().filter_map(|index| {
+                                            u32::try_from(index)
+                                                .ok()
+                                                .and_then(|index| piece.named_child(index))
+                                        }),
                                     ),
                                     "string_content" => {
                                         let text = piece.utf8_text(script.as_bytes()).ok()?;
@@ -428,11 +430,11 @@ fn literal_words_with_quoting(
                     {
                         literal.push(b'$');
                     }
-                    pieces.extend(
-                        (0..piece.named_child_count())
-                            .rev()
-                            .filter_map(|index| piece.named_child(index)),
-                    );
+                    pieces.extend((0..piece.named_child_count()).rev().filter_map(|index| {
+                        u32::try_from(index)
+                            .ok()
+                            .and_then(|index| piece.named_child(index))
+                    }));
                 } else if !literal.is_empty() {
                     words.push(String::from_utf8_lossy(&literal).into_owned());
                     literal.clear();

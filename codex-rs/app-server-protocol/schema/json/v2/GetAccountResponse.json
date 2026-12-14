@@ -46,9 +46,9 @@
             }
           },
           "required": [
+            "type",
             "email",
-            "planType",
-            "type"
+            "planType"
           ],
           "title": "ChatgptAccount",
           "type": "object"
@@ -139,9 +139,9 @@
         }
       },
       "required": [
-        "accountRoutingOverride",
+        "chatgptAccountId",
         "backendOrigin",
-        "chatgptAccountId"
+        "accountRoutingOverride"
       ],
       "type": "object"
     }

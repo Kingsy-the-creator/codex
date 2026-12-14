@@ -104,8 +104,12 @@ impl Pet {
             .with_context(|| format!("read {}", self.spritesheet_path.display()))?;
         let digest = Sha256::digest(&bytes);
         Ok(format!(
-            "sha256-{digest:x}-{}x{}-{}x{}",
-            self.frame_width, self.frame_height, self.columns, self.rows
+            "sha256-{digest_hex}-{}x{}-{}x{}",
+            self.frame_width,
+            self.frame_height,
+            self.columns,
+            self.rows,
+            digest_hex = hex::encode(digest)
         ))
     }
 }

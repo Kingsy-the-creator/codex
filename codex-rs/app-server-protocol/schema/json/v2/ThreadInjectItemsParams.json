@@ -11,8 +11,8 @@
     }
   },
   "required": [
-    "items",
-    "threadId"
+    "threadId",
+    "items"
   ],
   "title": "ThreadInjectItemsParams",
   "type": "object"

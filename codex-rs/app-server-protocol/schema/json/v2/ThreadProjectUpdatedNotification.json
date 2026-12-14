@@ -12,8 +12,8 @@
     }
   },
   "required": [
-    "projectId",
-    "threadId"
+    "threadId",
+    "projectId"
   ],
   "title": "ThreadProjectUpdatedNotification",
   "type": "object"

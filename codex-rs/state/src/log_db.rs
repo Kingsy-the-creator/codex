@@ -317,6 +317,13 @@ where
             return;
         }
 
+        // Since opentelemetry_sdk 0.33 the periodic metric reader also reports every
+        // failed export at ERROR. Recording it would add a SQLite-write metric per
+        // failed export and keep an unreachable exporter busy, as above.
+        if target == "opentelemetry_sdk" && metadata.name() == "PeriodicReader.ExportError" {
+            return;
+        }
+
         let mut visitor = MessageVisitor::default();
         event.record(&mut visitor);
         // OTLP gRPC connections run on their own task, so an unsolicited PING

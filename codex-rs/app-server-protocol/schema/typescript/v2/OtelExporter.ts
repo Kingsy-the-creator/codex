@@ -8,8 +8,8 @@ export type OtelExporter = "none" | "statsig" | { "otlp-http": { endpoint: strin
 /**
  * Header names are retained; values are redacted by the server.
  */
-headers: { [key in string]?: string }, protocol: OtelHttpProtocol, tls: OtelTlsConfig | null, } } | { "otlp-grpc": { endpoint: string,
+headers: { [key in string]: string }, protocol: OtelHttpProtocol, tls: OtelTlsConfig | null, } } | { "otlp-grpc": { endpoint: string,
 /**
  * Header names are retained; values are redacted by the server.
  */
-headers: { [key in string]?: string }, tls: OtelTlsConfig | null, } };
+headers: { [key in string]: string }, tls: OtelTlsConfig | null, } };

@@ -10,9 +10,9 @@
     }
   },
   "required": [
-    "metadata",
     "threadId",
-    "turnId"
+    "turnId",
+    "metadata"
   ],
   "title": "TurnModerationMetadataNotification",
   "type": "object"

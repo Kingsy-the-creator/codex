@@ -1094,7 +1094,7 @@ fn compute_secret_name(server_name: &str, server_url: &str) -> Result<SecretName
     let mut hasher = Sha256::new();
     hasher.update(key.as_bytes());
     let digest = hasher.finalize();
-    let hex = format!("{digest:X}");
+    let hex = hex::encode_upper(digest);
     SecretName::new(&format!("{MCP_OAUTH_SECRET_PREFIX}_{}", &hex[..32]))
 }
 
@@ -1182,7 +1182,7 @@ fn sha_256_prefix(value: &Value) -> Result<String> {
     let mut hasher = Sha256::new();
     hasher.update(serialized.as_bytes());
     let digest = hasher.finalize();
-    let hex = format!("{digest:x}");
+    let hex = hex::encode(digest);
     let truncated = &hex[..16];
     Ok(truncated.to_string())
 }
@@ -1193,7 +1193,7 @@ mod tests {
     use anyhow::Result;
     use codex_keyring_store::tests::MockKeyringStore;
     use codex_secrets::compute_keyring_account;
-    use keyring::Error as KeyringError;
+    use keyring_core::Error as KeyringError;
     use pretty_assertions::assert_eq;
     use std::sync::Arc;
     #[path = "credential_store_tests.rs"]

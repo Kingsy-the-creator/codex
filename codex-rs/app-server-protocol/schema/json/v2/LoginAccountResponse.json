@@ -35,9 +35,9 @@
         }
       },
       "required": [
-        "authUrl",
+        "type",
         "loginId",
-        "type"
+        "authUrl"
       ],
       "title": "Chatgptv2::LoginAccountResponse",
       "type": "object"
@@ -64,10 +64,10 @@
         }
       },
       "required": [
-        "loginId",
         "type",
-        "userCode",
-        "verificationUrl"
+        "loginId",
+        "verificationUrl",
+        "userCode"
       ],
       "title": "ChatgptDeviceCodev2::LoginAccountResponse",
       "type": "object"

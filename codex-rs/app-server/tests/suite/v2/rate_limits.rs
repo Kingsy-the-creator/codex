@@ -923,9 +923,7 @@ async fn account_requests_share_runtime_and_rotate_on_restart(mode: &str) -> Res
         .await;
     run_harness_through_proxy(
         &server,
-        &format!(
-            "suite::v2::rate_limits::account_requests_share_runtime_and_rotate_on_restart::{mode}"
-        ),
+        &core_test_support::current_test_name()?,
         /*realtime_target*/ None,
     )
     .await?;

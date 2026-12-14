@@ -651,16 +651,17 @@ fn encrypted_messages_preserve_order_and_budget_for_both_reviewers() {
                 matches!(&deferred[0].content, crate::TranscriptContent::NativeMessage(item)
                 if item.as_ref() == &call)
             );
-            let mut limited = profile.clone();
             // The call fits alone; its paired output must count toward retention too.
-            limited.retention.max_tool_transcript_tokens = crate::estimate_input_tokens(&call);
-            let entries = collect_transcript(&vec![call.clone()], &limited.transcript);
+            let unlimited_tool_tokens = profile.retention.max_tool_transcript_tokens;
+            profile.retention.max_tool_transcript_tokens = crate::estimate_input_tokens(&call);
+            let entries = collect_transcript(&vec![call.clone()], &profile.transcript);
             assert!(
-                limited
+                profile
                     .prepare_transcript(&entries, /*entry_number_offset*/ 0)
                     .items
                     .is_empty()
             );
+            profile.retention.max_tool_transcript_tokens = unlimited_tool_tokens;
         }
         let mut history = vec![user.clone(), message.clone()];
         if native_calls {

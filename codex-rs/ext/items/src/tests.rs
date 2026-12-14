@@ -187,12 +187,15 @@ fn image_generation_item_preserves_authoritative_transparency() {
 #[test]
 fn image_generation_typescript_fields_preserve_wire_contracts() {
     assert!(
-        ImageGenerationItem::inline().contains("{ fileId: string, } | { result: string, }")
-            || ImageGenerationItem::inline().contains("{ result: string, } | { fileId: string, }"),
+        ImageGenerationItem::inline(&ts_rs::Config::new())
+            .contains("{ fileId: string, } | { result: string, }")
+            || ImageGenerationItem::inline(&ts_rs::Config::new())
+                .contains("{ result: string, } | { fileId: string, }"),
         "v2 image-generation items must require exactly one image reference"
     );
     assert!(
-        ImageGenerationItem::inline().contains("transparentBackground?: boolean"),
+        ImageGenerationItem::inline(&ts_rs::Config::new())
+            .contains("transparentBackground?: boolean"),
         "image-generation transparency must remain optional for existing TypeScript clients"
     );
 }
@@ -219,8 +222,10 @@ fn image_generation_request_id_stays_internal() {
         round_tripped.generation_id.as_deref(),
         Some("gen-image-123")
     );
-    assert!(!ImageGenerationItem::inline().contains("imagegenRequestId"));
-    assert!(ImageGenerationItem::inline().contains("generationId: string | null"));
+    assert!(!ImageGenerationItem::inline(&ts_rs::Config::new()).contains("imagegenRequestId"));
+    assert!(
+        ImageGenerationItem::inline(&ts_rs::Config::new()).contains("generationId: string | null")
+    );
 }
 
 #[test]

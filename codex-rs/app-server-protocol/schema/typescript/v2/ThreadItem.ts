@@ -134,7 +134,7 @@ reasoningEffort: ReasoningEffort | null,
 /**
  * Last known status of the target agents, when available.
  */
-agentsStates: { [key in string]?: CollabAgentState }, } | { "type": "subAgentActivity",
+agentsStates: { [key in string]: CollabAgentState }, } | { "type": "subAgentActivity",
 /**
  * Resolved model at sub-agent creation; absent from older records and other activities.
  */

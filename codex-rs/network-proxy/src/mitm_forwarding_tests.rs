@@ -255,7 +255,7 @@ async fn forwards_aoss_payload_hashes_and_signatures_over_tls() {
                 _ => {
                     assert_eq!(
                         received.headers["x-amz-content-sha256"],
-                        format!("{:x}", sha2::Sha256::digest(body))
+                        hex::encode(sha2::Sha256::digest(body))
                     );
                     assert!(received.headers["authorization"].contains(
                         "Credential=AKIDEXAMPLE/20150830/us-east-1/aoss/aws4_request, SignedHeaders=host;x-amz-content-sha256;x-amz-date,"
@@ -379,7 +379,7 @@ async fn signs_only_supported_http1_requests_for_an_http2_origin() {
     assert_eq!(body.as_ref(), b"abc");
     assert_eq!(
         parts.headers["x-amz-content-sha256"],
-        format!("{:x}", sha2::Sha256::digest(&body))
+        hex::encode(sha2::Sha256::digest(&body))
     );
     let authorization = parts.headers["authorization"].to_str().expect("signature");
     let (fields, _) = authorization
@@ -554,7 +554,7 @@ async fn forwards_substituted_body_before_signing() {
     assert_eq!(wire.path, "/allowed/item");
     let headers = wire.headers;
     assert_eq!(headers["cookie"], "a=1; b=2");
-    let expected_hash = format!("{:x}", sha2::Sha256::digest(&wire.body));
+    let expected_hash = hex::encode(sha2::Sha256::digest(&wire.body));
     assert_eq!(headers["x-amz-content-sha256"], expected_hash);
     // Rebuild the canonical request from the received HTTP/1.1 headers, without
     // the signer's request preparation or the SDK's header canonicalization.
@@ -573,8 +573,8 @@ async fn forwards_substituted_body_before_signing() {
         signing_time.format("%Y%m%d")
     );
     let string_to_sign = format!(
-        "AWS4-HMAC-SHA256\n{timestamp}\n{scope}\n{:x}",
-        sha2::Sha256::digest(canonical_request.as_bytes())
+        "AWS4-HMAC-SHA256\n{timestamp}\n{scope}\n{}",
+        hex::encode(sha2::Sha256::digest(canonical_request.as_bytes()))
     );
     let signing_key = aws_sigv4::sign::v4::generate_signing_key(
         "test-secret-key",

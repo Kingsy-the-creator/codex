@@ -18,7 +18,7 @@ rateLimits: RateLimitSnapshot,
 /**
  * Multi-bucket view keyed by metered `limit_id` (for example, `codex`).
  */
-rateLimitsByLimitId: { [key in string]?: RateLimitSnapshot } | null, rateLimitResetCredits: RateLimitResetCreditsSummary | null,
+rateLimitsByLimitId: { [key in string]: RateLimitSnapshot } | null, rateLimitResetCredits: RateLimitResetCreditsSummary | null,
 /**
  * Account associated with this usage snapshot, when supplied by the backend.
  */

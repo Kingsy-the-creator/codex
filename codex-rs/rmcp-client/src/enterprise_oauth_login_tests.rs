@@ -13,11 +13,11 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use codex_exec_server::RouteAwareHttpClient;
 use codex_http_client::HttpClientFactory;
 use codex_http_client::OutboundProxyPolicy;
-use keyring::credential::Credential;
-use keyring::credential::CredentialApi;
-use keyring::credential::CredentialBuilderApi;
-use keyring::credential::CredentialPersistence;
-use keyring::mock::MockCredential;
+use codex_keyring_store::tests::MockCredential;
+use codex_keyring_store::tests::new_mock_credential;
+use keyring_core::CredentialPersistence;
+use keyring_core::api::CredentialApi;
+use keyring_core::api::CredentialStoreApi;
 use oauth2::TokenResponse;
 use pretty_assertions::assert_eq;
 use serde_json::json;
@@ -265,7 +265,7 @@ async fn enterprise_public_api_storage_and_privacy() -> Result<()> {
         return Ok(());
     }
     let keyring = TestKeyring::default();
-    keyring::set_default_credential_builder(Box::new(keyring.clone()));
+    keyring_core::set_default_store(Arc::new(keyring.clone()));
     let server = MockServer::start().await;
     let issuer = format!("{}/idp", server.uri());
     metadata(&server, &issuer).await;
@@ -574,38 +574,52 @@ struct TestKeyring {
 struct TestCredential(Arc<MockCredential>);
 
 impl CredentialApi for TestCredential {
-    fn set_secret(&self, secret: &[u8]) -> keyring::Result<()> {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
         self.0.set_secret(secret)
     }
-    fn get_secret(&self) -> keyring::Result<Vec<u8>> {
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
         self.0.get_secret()
     }
-    fn delete_credential(&self) -> keyring::Result<()> {
+    fn delete_credential(&self) -> keyring_core::Result<()> {
         self.0.delete_credential()
+    }
+    fn get_credential(&self) -> keyring_core::Result<Option<Arc<keyring_core::Credential>>> {
+        Ok(None)
+    }
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        None
     }
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
-impl CredentialBuilderApi for TestKeyring {
+impl CredentialStoreApi for TestKeyring {
+    fn vendor(&self) -> String {
+        "codex test keyring".into()
+    }
+    fn id(&self) -> String {
+        "enterprise-oauth-login".into()
+    }
     fn build(
         &self,
-        _target: Option<&str>,
         _service: &str,
         user: &str,
-    ) -> keyring::Result<Box<Credential>> {
+        _modifiers: Option<&HashMap<&str, &str>>,
+    ) -> keyring_core::Result<keyring_core::Entry> {
         self.accesses.fetch_add(1, Ordering::SeqCst);
         if self.fail.load(Ordering::SeqCst) {
-            return Err(keyring::Error::Invalid("account".into(), user.into()));
+            return Err(keyring_core::Error::Invalid("account".into(), user.into()));
         }
-        Ok(Box::new(TestCredential(
-            self.values
-                .lock()
-                .unwrap()
-                .entry(user.into())
-                .or_default()
-                .clone(),
+        let credential = self
+            .values
+            .lock()
+            .unwrap()
+            .entry(user.into())
+            .or_insert_with(|| Arc::new(new_mock_credential(user)))
+            .clone();
+        Ok(keyring_core::Entry::new_with_credential(Arc::new(
+            TestCredential(credential),
         )))
     }
     fn as_any(&self) -> &dyn Any {

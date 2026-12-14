@@ -140,7 +140,7 @@ impl ConfigServerSource {
         .map_err(|_| auth_failure())?;
         Ok(Self {
             client,
-            cache_namespace: format!("{:x}", Sha256::digest(namespace)),
+            cache_namespace: hex::encode(Sha256::digest(namespace)),
             auth,
         })
     }

@@ -52,6 +52,7 @@ use windows_sys::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
 use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_EXECUTE;
 use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_READ;
 use windows_sys::Win32::Storage::FileSystem::FILE_GENERIC_WRITE;
+use windows_sys::Win32::Storage::FileSystem::FILE_READ_DATA;
 use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_DELETE;
 use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
 use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_WRITE;
@@ -61,12 +62,15 @@ use windows_sys::Win32::Storage::FileSystem::FILE_WRITE_EA;
 use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
 use windows_sys::Win32::Storage::FileSystem::OPEN_EXISTING;
 use windows_sys::Win32::Storage::FileSystem::READ_CONTROL;
+use windows_sys::Win32::Storage::FileSystem::SYNCHRONIZE;
 use windows_sys::Win32::Storage::FileSystem::VOLUME_NAME_NONE;
 use windows_sys::Win32::Storage::FileSystem::WRITE_DAC;
 use windows_sys::Win32::Storage::FileSystem::WRITE_OWNER;
 use windows_sys::Win32::System::SystemServices::MAXIMUM_ALLOWED;
 const SE_KERNEL_OBJECT: u32 = 6;
 const OBJECT_INHERIT_ACE_FLAG: u8 = 0x01;
+const CONTAINER_INHERIT_ACE_FLAG: u8 = 0x02;
+const NO_PROPAGATE_INHERIT_ACE_FLAG: u8 = 0x04;
 const INHERIT_ONLY_ACE: u8 = 0x08;
 const INHERITED_ACE: u8 = 0x10;
 const ACCESS_ALLOWED_ACE_TYPE: u8 = 0;
@@ -153,6 +157,9 @@ enum AceScope {
     Effective,
     Explicit,
     EffectiveOrChildFile,
+    /// Effective on the object and inherited by child files and child
+    /// directories at every depth.
+    EffectiveAndInheritedByChildren,
 }
 
 unsafe fn dacl_mask_allows_with_scope(
@@ -201,6 +208,15 @@ unsafe fn dacl_mask_allows_with_scope(
         if matches!(scope, AceScope::Explicit) && (hdr.AceFlags & INHERITED_ACE) != 0 {
             continue;
         }
+        // NO_PROPAGATE_INHERIT stops the ACE at the immediate children, so it
+        // does not cover the tree below them.
+        let child_inheritance = OBJECT_INHERIT_ACE_FLAG | CONTAINER_INHERIT_ACE_FLAG;
+        if matches!(scope, AceScope::EffectiveAndInheritedByChildren)
+            && ((hdr.AceFlags & child_inheritance) != child_inheritance
+                || (hdr.AceFlags & NO_PROPAGATE_INHERIT_ACE_FLAG) != 0)
+        {
+            continue;
+        }
         let base = p_ace as usize;
         let sid_ptr =
             (base + std::mem::size_of::<ACE_HEADER>() + std::mem::size_of::<u32>()) as *mut c_void;
@@ -224,6 +240,37 @@ unsafe fn dacl_mask_allows_with_scope(
         }
     }
     false
+}
+
+/// Like `path_mask_allows` with all bits required, but on a directory the
+/// granting ACE must also be inherited by child files and child directories,
+/// so the grant covers the whole tree and not just the directory itself.
+pub fn path_mask_allows_for_tree(
+    path: &Path,
+    psids: &[*mut c_void],
+    desired_mask: u32,
+) -> Result<bool> {
+    let scope = if path.is_dir() {
+        AceScope::EffectiveAndInheritedByChildren
+    } else {
+        AceScope::Effective
+    };
+    path_mask_allows_with_scope(path, psids, desired_mask, /*require_all_bits*/ true, scope)
+}
+
+/// Whether the path has a null DACL. A null DACL grants every access to every
+/// caller; an empty DACL grants none. `SetEntriesInAclW` given a null DACL
+/// returns a list holding only the new entries, so writing that list would
+/// replace "everyone, everything" with those entries alone.
+pub fn path_has_null_dacl(path: &Path) -> Result<bool> {
+    unsafe {
+        let (p_dacl, sd) = fetch_dacl_handle(path)?;
+        let is_null = p_dacl.is_null();
+        if !sd.is_null() {
+            LocalFree(sd as HLOCAL);
+        }
+        Ok(is_null)
+    }
 }
 
 /// Path-based wrapper around the mask check (single DACL fetch).
@@ -399,9 +446,35 @@ pub unsafe fn dacl_has_write_allow_for_sid(p_dacl: *mut ACL, psid: *mut c_void) 
     false
 }
 
-pub unsafe fn dacl_has_write_deny_for_sid(p_dacl: *mut ACL, psid: *mut c_void) -> bool {
+/// Rights a deny-write ACE removes: specific write and delete rights, and the
+/// rights to rewrite the DACL or owner (which would undo the deny).
+///
+/// It must not carry READ_CONTROL or SYNCHRONIZE (both are in
+/// FILE_GENERIC_WRITE) or GENERIC_WRITE (which becomes FILE_GENERIC_WRITE on
+/// the ACEs children inherit). A fully restricted token checks its
+/// restricting SIDs on reads as well as writes, so either bit would make the
+/// deny block opening the path for reading: `git status` and reads of `.git`,
+/// `.codex` and `.agents` would fail.
+const DENY_WRITE_MASK: u32 = FILE_WRITE_DATA
+    | FILE_APPEND_DATA
+    | FILE_WRITE_EA
+    | FILE_WRITE_ATTRIBUTES
+    | DELETE
+    | FILE_DELETE_CHILD
+    | WRITE_DAC
+    | WRITE_OWNER;
+
+/// Bits that earlier deny-write ACEs carried and that also block reads.
+const STALE_DENY_WRITE_BITS: u32 = READ_CONTROL | SYNCHRONIZE | GENERIC_WRITE_MASK;
+
+/// Calls `f` with the header and mask of each ACCESS_DENIED ACE for `psid`.
+unsafe fn for_each_deny_ace_for_sid(
+    p_dacl: *mut ACL,
+    psid: *mut c_void,
+    mut f: impl FnMut(&ACE_HEADER, &mut u32),
+) {
     if p_dacl.is_null() {
-        return false;
+        return;
     }
     let mut info: ACL_SIZE_INFORMATION = std::mem::zeroed();
     let ok = GetAclInformation(
@@ -411,16 +484,8 @@ pub unsafe fn dacl_has_write_deny_for_sid(p_dacl: *mut ACL, psid: *mut c_void) -
         AclSizeInformation,
     );
     if ok == 0 {
-        return false;
+        return;
     }
-    let deny_write_mask = FILE_GENERIC_WRITE
-        | FILE_WRITE_DATA
-        | FILE_APPEND_DATA
-        | FILE_WRITE_EA
-        | FILE_WRITE_ATTRIBUTES
-        | GENERIC_WRITE_MASK
-        | DELETE
-        | FILE_DELETE_CHILD;
     for i in 0..info.AceCount {
         let mut p_ace: *mut c_void = std::ptr::null_mut();
         if GetAce(p_dacl as *const ACL, i, &mut p_ace) == 0 {
@@ -428,20 +493,60 @@ pub unsafe fn dacl_has_write_deny_for_sid(p_dacl: *mut ACL, psid: *mut c_void) -
         }
         let hdr = &*(p_ace as *const ACE_HEADER);
         if hdr.AceType != ACCESS_DENIED_ACE_TYPE {
-            continue; // ACCESS_DENIED_ACE_TYPE
-        }
-        if (hdr.AceFlags & INHERIT_ONLY_ACE) != 0 {
             continue;
         }
-        let ace = &*(p_ace as *const ACCESS_DENIED_ACE);
+        let ace = &mut *(p_ace as *mut ACCESS_DENIED_ACE);
         let base = p_ace as usize;
         let sid_ptr =
             (base + std::mem::size_of::<ACE_HEADER>() + std::mem::size_of::<u32>()) as *mut c_void;
-        if EqualSid(sid_ptr, psid) != 0 && (ace.Mask & deny_write_mask) != 0 {
-            return true;
+        if EqualSid(sid_ptr, psid) != 0 {
+            f(hdr, &mut ace.Mask);
         }
     }
-    false
+}
+
+/// An explicit deny-write ACE written with the old mask: it holds write
+/// rights plus bits that also block reads. A combined deny-read and
+/// deny-write ACE (it holds FILE_READ_DATA) is a deliberate read deny and is
+/// left alone.
+fn is_stale_deny_write(hdr: &ACE_HEADER, mask: u32) -> bool {
+    (hdr.AceFlags & INHERITED_ACE) == 0
+        && (mask & DENY_WRITE_MASK) != 0
+        && (mask & STALE_DENY_WRITE_BITS) != 0
+        && (mask & FILE_READ_DATA) == 0
+}
+
+/// Whether the DACL already denies `psid` every right in DENY_WRITE_MASK on
+/// this object, with no explicit deny-write ACE left in the old form.
+pub unsafe fn dacl_has_write_deny_for_sid(p_dacl: *mut ACL, psid: *mut c_void) -> bool {
+    let mut covered = false;
+    let mut stale = false;
+    for_each_deny_ace_for_sid(p_dacl, psid, |hdr, mask| {
+        if (hdr.AceFlags & INHERIT_ONLY_ACE) == 0
+            && (*mask & DENY_WRITE_MASK) == DENY_WRITE_MASK
+        {
+            covered = true;
+        }
+        if is_stale_deny_write(hdr, *mask) {
+            stale = true;
+        }
+    });
+    covered && !stale
+}
+
+/// Clears the read-blocking bits from explicit old-form deny-write ACEs for
+/// `psid`, in place. Their write rights stay. The caller writes the DACL back,
+/// and `SetSecurityInfo` then recomputes the ACEs that children inherited
+/// from these.
+unsafe fn strip_stale_deny_write_bits(p_dacl: *mut ACL, psid: *mut c_void) -> usize {
+    let mut stripped = 0;
+    for_each_deny_ace_for_sid(p_dacl, psid, |hdr, mask| {
+        if is_stale_deny_write(hdr, *mask) {
+            *mask &= !STALE_DENY_WRITE_BITS;
+            stripped += 1;
+        }
+    });
+    stripped
 }
 
 pub unsafe fn dacl_has_read_deny_for_sid(p_dacl: *mut ACL, psid: *mut c_void) -> bool {
@@ -536,6 +641,57 @@ pub fn path_write_aces_need_refresh(path: &Path, psids: &[*mut c_void]) -> Resul
         }
         Ok(needs_refresh)
     }
+}
+
+/// Write a directory's DACL back unchanged, so its inheritable ACEs are
+/// propagated again to every existing child. This repairs a tree whose
+/// earlier propagation was cut short. A null DACL is left alone.
+///
+/// # Safety
+/// `path` must refer to an existing file or directory.
+pub(crate) unsafe fn repropagate_inheritable_aces(path: &Path) -> Result<()> {
+    let handle = OpenOptions::new()
+        .access_mode(READ_CONTROL | WRITE_DAC)
+        .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)
+        .with_context(|| format!("open {} to re-propagate its ACL", path.display()))?;
+    let mut security_descriptor: *mut c_void = std::ptr::null_mut();
+    let mut acl: *mut ACL = std::ptr::null_mut();
+    let code = GetSecurityInfo(
+        handle.as_raw_handle() as HANDLE,
+        /*objecttype*/ 1,
+        DACL_SECURITY_INFORMATION,
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        &mut acl,
+        std::ptr::null_mut(),
+        &mut security_descriptor,
+    );
+    let result = if code != ERROR_SUCCESS {
+        Err(anyhow!("read ACL of {} to re-propagate: {code}", path.display()))
+    } else if acl.is_null() {
+        Ok(())
+    } else {
+        let code = SetSecurityInfo(
+            handle.as_raw_handle() as HANDLE,
+            1,
+            DACL_SECURITY_INFORMATION,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            acl,
+            std::ptr::null_mut(),
+        );
+        if code == ERROR_SUCCESS {
+            Ok(())
+        } else {
+            Err(anyhow!("re-propagate ACL of {}: {code}", path.display()))
+        }
+    };
+    if !security_descriptor.is_null() {
+        LocalFree(security_descriptor as HLOCAL);
+    }
+    result
 }
 
 unsafe fn ensure_allow_mask_aces_with_inheritance_impl(
@@ -845,16 +1001,7 @@ impl DenyAceKind {
     fn mask(self) -> u32 {
         match self {
             Self::Read => FILE_GENERIC_READ | GENERIC_READ_MASK,
-            Self::Write => {
-                FILE_GENERIC_WRITE
-                    | FILE_WRITE_DATA
-                    | FILE_APPEND_DATA
-                    | FILE_WRITE_EA
-                    | FILE_WRITE_ATTRIBUTES
-                    | GENERIC_WRITE_MASK
-                    | DELETE
-                    | FILE_DELETE_CHILD
-            }
+            Self::Write => DENY_WRITE_MASK,
         }
     }
 
@@ -941,6 +1088,11 @@ unsafe fn add_deny_ace(path: &Path, psid: *mut c_void, kind: DenyAceKind) -> Res
     let result = if kind.already_present(p_dacl, psid) {
         Ok(false)
     } else {
+        if matches!(kind, DenyAceKind::Write) {
+            // Migrate deny-write ACEs written with the old mask; the DACL is
+            // our own copy, written back below.
+            strip_stale_deny_write_bits(p_dacl, psid);
+        }
         let trustee = TRUSTEE_W {
             pMultipleTrustee: std::ptr::null_mut(),
             MultipleTrusteeOperation: 0,

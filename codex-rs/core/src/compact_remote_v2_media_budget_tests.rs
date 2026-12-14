@@ -82,10 +82,7 @@ fn image_only_boundary_is_atomic_and_does_not_backfill_older_messages() {
             &FileAudioDurations::default(),
         );
         for (max_tokens, expected) in [
-            (
-                image_tokens + 1,
-                vec![message(vec![image.clone()]), newest.clone()],
-            ),
+            (image_tokens + 1, vec![message(vec![image]), newest.clone()]),
             (image_tokens, vec![newest.clone()]),
             (1, vec![newest.clone()]),
         ] {

@@ -17,8 +17,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "InputTextAgentMessageInputContent",
           "type": "object"
@@ -37,8 +37,8 @@
             }
           },
           "required": [
-            "encrypted_content",
-            "type"
+            "type",
+            "encrypted_content"
           ],
           "title": "EncryptedContentAgentMessageInputContent",
           "type": "object"
@@ -73,8 +73,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "InputTextContentItem",
           "type": "object"
@@ -202,8 +202,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "OutputTextContentItem",
           "type": "object"
@@ -224,7 +224,7 @@
       ]
     },
     "FunctionCallOutputContentItem": {
-      "description": "Responses API compatible content items that can be returned by a tool call. This is a subset of ContentItem with the types we support as function call outputs.",
+      "description": "Responses API compatible content items that can be returned by a tool call.\nThis is a subset of ContentItem with the types we support as function call outputs.",
       "oneOf": [
         {
           "properties": {
@@ -240,8 +240,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "InputTextFunctionCallOutputContentItem",
           "type": "object"
@@ -312,8 +312,8 @@
             }
           },
           "required": [
-            "audio_url",
-            "type"
+            "type",
+            "audio_url"
           ],
           "title": "InputAudioFunctionCallOutputContentItem",
           "type": "object"
@@ -332,8 +332,8 @@
             }
           },
           "required": [
-            "encrypted_content",
-            "type"
+            "type",
+            "encrypted_content"
           ],
           "title": "EncryptedContentFunctionCallOutputContentItem",
           "type": "object"
@@ -350,7 +350,7 @@
       "type": "string"
     },
     "InternalChatMessageMetadataPassthrough": {
-      "description": "Internal Responses API passthrough metadata copied into underlying chat messages.\n\nResponses API strongly types this payload. Do not modify it without first getting API approval and making the corresponding Responses API change.",
+      "description": "Internal Responses API passthrough metadata copied into underlying chat messages.\n\nResponses API strongly types this payload. Do not modify it without first getting API\napproval and making the corresponding Responses API change.",
       "properties": {
         "turn_id": {
           "type": [
@@ -382,7 +382,7 @@
             },
             "timeout_ms": {
               "format": "uint64",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": [
                 "integer",
                 "null"
@@ -409,8 +409,8 @@
             }
           },
           "required": [
-            "command",
-            "type"
+            "type",
+            "command"
           ],
           "title": "ExecLocalShellAction",
           "type": "object"
@@ -426,10 +426,10 @@
       "type": "string"
     },
     "MessagePhase": {
-      "description": "Classifies assistant text as commentary, a partial answer, or a terminal answer.\n\nProviders do not emit this consistently, so callers must treat `None` as \"phase unknown\" and keep compatibility behavior for legacy models.",
+      "description": "Classifies assistant text as commentary, a partial answer, or a terminal answer.\n\nProviders do not emit this consistently, so callers must treat `None` as\n\"phase unknown\" and keep compatibility behavior for legacy models.",
       "oneOf": [
         {
-          "description": "Mid-turn assistant text (for example preamble/progress narration).\n\nAdditional tool calls or assistant output may follow before turn completion.",
+          "description": "Mid-turn assistant text (for example preamble/progress narration).\n\nAdditional tool calls or assistant output may follow before turn\ncompletion.",
           "enum": [
             "commentary"
           ],
@@ -472,8 +472,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "ReasoningTextReasoningItemContent",
           "type": "object"
@@ -492,8 +492,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "TextReasoningItemContent",
           "type": "object"
@@ -516,8 +516,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "SummaryTextReasoningItemReasoningSummary",
           "type": "object"
@@ -529,6 +529,7 @@
         {
           "properties": {
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -550,9 +551,9 @@
             }
           },
           "required": [
+            "type",
             "role",
-            "tools",
-            "type"
+            "tools"
           ],
           "title": "AdditionalToolsResponseItem",
           "type": "object"
@@ -572,6 +573,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -615,9 +617,9 @@
             }
           },
           "required": [
-            "content",
+            "type",
             "role",
-            "type"
+            "content"
           ],
           "title": "MessageResponseItem",
           "type": "object"
@@ -634,6 +636,7 @@
               "type": "array"
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -661,10 +664,10 @@
             }
           },
           "required": [
+            "type",
             "author",
-            "content",
             "recipient",
-            "type"
+            "content"
           ],
           "title": "AgentMessageResponseItem",
           "type": "object"
@@ -688,6 +691,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -718,8 +722,8 @@
             }
           },
           "required": [
-            "summary",
-            "type"
+            "type",
+            "summary"
           ],
           "title": "ReasoningResponseItem",
           "type": "object"
@@ -771,9 +775,9 @@
             }
           },
           "required": [
-            "action",
+            "type",
             "status",
-            "type"
+            "action"
           ],
           "title": "LocalShellCallResponseItem",
           "type": "object"
@@ -802,6 +806,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -841,10 +846,10 @@
             }
           },
           "required": [
-            "arguments",
-            "call_id",
+            "type",
             "name",
-            "type"
+            "arguments",
+            "call_id"
           ],
           "title": "FunctionCallResponseItem",
           "type": "object"
@@ -868,6 +873,7 @@
               "type": "string"
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -898,9 +904,9 @@
             }
           },
           "required": [
-            "arguments",
+            "type",
             "execution",
-            "type"
+            "arguments"
           ],
           "title": "ToolSearchCallResponseItem",
           "type": "object"
@@ -914,6 +920,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -953,8 +960,8 @@
             }
           },
           "required": [
-            "output",
-            "type"
+            "type",
+            "output"
           ],
           "title": "FunctionCallOutputResponseItem",
           "type": "object"
@@ -971,6 +978,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1013,10 +1021,10 @@
             }
           },
           "required": [
+            "type",
             "call_id",
-            "input",
             "name",
-            "type"
+            "input"
           ],
           "title": "CustomToolCallResponseItem",
           "type": "object"
@@ -1027,6 +1035,7 @@
               "type": "string"
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1060,9 +1069,9 @@
             }
           },
           "required": [
+            "type",
             "call_id",
-            "output",
-            "type"
+            "output"
           ],
           "title": "CustomToolCallOutputResponseItem",
           "type": "object"
@@ -1079,6 +1088,7 @@
               "type": "string"
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1110,10 +1120,10 @@
             }
           },
           "required": [
-            "execution",
+            "type",
             "status",
-            "tools",
-            "type"
+            "execution",
+            "tools"
           ],
           "title": "ToolSearchOutputResponseItem",
           "type": "object"
@@ -1137,6 +1147,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1181,6 +1192,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1217,9 +1229,9 @@
             }
           },
           "required": [
-            "result",
+            "type",
             "status",
-            "type"
+            "result"
           ],
           "title": "ImageGenerationCallResponseItem",
           "type": "object"
@@ -1230,6 +1242,7 @@
               "type": "string"
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1254,8 +1267,8 @@
             }
           },
           "required": [
-            "encrypted_content",
-            "type"
+            "type",
+            "encrypted_content"
           ],
           "title": "CompactionResponseItem",
           "type": "object"
@@ -1275,8 +1288,8 @@
             }
           },
           "required": [
-            "reasoning",
-            "type"
+            "type",
+            "reasoning"
           ],
           "title": "ConfigurationUpdateResponseItem",
           "type": "object"
@@ -1306,6 +1319,7 @@
               ]
             },
             "id": {
+              "description": "A Responses API item ID. New IDs require an explicit prefix; deserialization\nremains permissive so legacy rollouts can still be read.",
               "type": [
                 "string",
                 "null"
@@ -1467,9 +1481,9 @@
     }
   },
   "required": [
-    "item",
     "threadId",
-    "turnId"
+    "turnId",
+    "item"
   ],
   "title": "RawResponseItemCompletedNotification",
   "type": "object"

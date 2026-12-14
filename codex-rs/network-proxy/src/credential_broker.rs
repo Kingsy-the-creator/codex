@@ -943,8 +943,8 @@ impl CredentialBroker {
             }
             let _ = state.register(
                 env_var,
-                brokered_provider.clone(),
-                host_binding.clone(),
+                brokered_provider,
+                host_binding,
                 environment_id,
                 credential,
                 env,

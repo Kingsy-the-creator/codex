@@ -20,8 +20,8 @@
         }
       },
       "required": [
-        "allowed",
-        "id"
+        "id",
+        "allowed"
       ],
       "type": "object"
     }
@@ -34,7 +34,7 @@
       "type": "array"
     },
     "nextCursor": {
-      "description": "Opaque cursor to pass to the next call to continue after the last item. If None, there are no more items to return.",
+      "description": "Opaque cursor to pass to the next call to continue after the last item.\nIf None, there are no more items to return.",
       "type": [
         "string",
         "null"

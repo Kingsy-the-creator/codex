@@ -407,7 +407,10 @@ pub struct SubAgentActivityItem {
     pub agent_path: AgentPath,
 }
 
+// Distinct schema name: the web-search extension's app-server `WebSearchItem` shares this name
+// in rollout schemas, and schemars 1 no longer merges same-named definitions.
 #[derive(Debug, Clone, Deserialize, Serialize, TS, JsonSchema, PartialEq)]
+#[schemars(rename = "CoreWebSearchItem")]
 pub struct WebSearchItem {
     pub id: String,
     pub query: String,
@@ -432,7 +435,10 @@ pub struct ImageViewItem {
     pub path: PathUri,
 }
 
+// Distinct schema name: the image extension's app-server `ImageGenerationItem` shares this name
+// in rollout schemas, and schemars 1 no longer merges same-named definitions.
 #[derive(Debug, Clone, Deserialize, Serialize, TS, JsonSchema, PartialEq)]
+#[schemars(rename = "CoreImageGenerationItem")]
 pub struct ImageGenerationItem {
     pub id: String,
     pub status: String,

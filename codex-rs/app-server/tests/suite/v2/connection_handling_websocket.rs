@@ -31,6 +31,7 @@ use core_test_support::streaming_sse::start_streaming_sse_server;
 use futures::SinkExt;
 use futures::StreamExt;
 use hmac::Hmac;
+use hmac::KeyInit;
 use hmac::Mac;
 use http::StatusCode;
 use serde_json::json;

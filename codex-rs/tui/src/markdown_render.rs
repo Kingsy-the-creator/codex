@@ -644,6 +644,8 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 self.text(text);
             }
             Event::Code(code) => self.code(code),
+            // Math events are only emitted with `Options::ENABLE_MATH`, which is not enabled.
+            Event::InlineMath(text) | Event::DisplayMath(text) => self.text(text),
             Event::SoftBreak => self.soft_break(),
             Event::HardBreak => self.hard_break(),
             Event::Rule => {
@@ -698,7 +700,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
         match tag {
             Tag::Paragraph => self.start_paragraph(),
             Tag::Heading { level, .. } => self.start_heading(level),
-            Tag::BlockQuote => {
+            Tag::BlockQuote(_) => {
                 self.start_blockquote();
                 let source = self.quote_sources.first().cloned().unwrap_or_else(|| {
                     crate::markdown_copy::quote_content(&self.input[range]).into()
@@ -769,10 +771,16 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             Tag::TableHead => self.start_table_head(),
             Tag::TableRow => self.start_table_row(range),
             Tag::TableCell => self.start_table_cell(),
+            // Definition lists, superscript and subscript need parser options that are not enabled.
             Tag::HtmlBlock
             | Tag::FootnoteDefinition(_)
             | Tag::Image { .. }
-            | Tag::MetadataBlock(_) => {}
+            | Tag::MetadataBlock(_)
+            | Tag::DefinitionList
+            | Tag::DefinitionListTitle
+            | Tag::DefinitionListDefinition
+            | Tag::Superscript
+            | Tag::Subscript => {}
         }
     }
 
@@ -788,7 +796,7 @@ impl<'a, 'policy> Writer<'a, 'policy> {
                 self.end_paragraph();
             }
             TagEnd::Heading(_) => self.end_heading(),
-            TagEnd::BlockQuote => {
+            TagEnd::BlockQuote(_) => {
                 self.flush_current_line();
                 self.end_blockquote();
                 self.quote_sources.pop();
@@ -824,7 +832,12 @@ impl<'a, 'policy> Writer<'a, 'policy> {
             TagEnd::HtmlBlock
             | TagEnd::FootnoteDefinition
             | TagEnd::Image
-            | TagEnd::MetadataBlock(_) => {}
+            | TagEnd::MetadataBlock(_)
+            | TagEnd::DefinitionList
+            | TagEnd::DefinitionListTitle
+            | TagEnd::DefinitionListDefinition
+            | TagEnd::Superscript
+            | TagEnd::Subscript => {}
         }
     }
 

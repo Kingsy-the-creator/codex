@@ -8,22 +8,25 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-keyring = { workspace = true, features = ["crypto-rust"] }
+keyring-core = { workspace = true }
 tracing = { workspace = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-secret-service = "4"
-keyring = { workspace = true, features = ["linux-native-async-persistent"] }
+# Same major as zbus-secret-service-keyring-store 1.0 uses, so error_kind can downcast its errors.
+secret-service = "5"
+zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
+apple-native-keyring-store = { version = "1.0.3", features = ["keychain"] }
 security-framework = "3"
-keyring = { workspace = true, features = ["apple-native"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-keyring = { workspace = true, features = ["windows-native"] }
+# Unreleased main: exports WindowsErrorCode (upstream #22) so error_kind can classify Win32 codes;
+# 1.1.0 keeps that type private. Move back to crates.io once a release includes it.
+windows-native-keyring-store = { git = "https://github.com/open-source-cooperative/windows-native-keyring-store", rev = "10ef38304001ac48132a9eed15a4e14feab50e40" }
 
 [target.'cfg(any(target_os = "freebsd", target_os = "openbsd"))'.dependencies]
-keyring = { workspace = true, features = ["sync-secret-service"] }
+zbus-secret-service-keyring-store = { version = "1.0.1", features = ["crypto-rust"] }
 
 [dev-dependencies]
 pretty_assertions = { workspace = true }

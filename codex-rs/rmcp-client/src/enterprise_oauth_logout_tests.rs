@@ -22,7 +22,7 @@ async fn failed_persistence_fences_old_snapshots_but_allows_fresh_pins() -> Resu
         return Ok(());
     }
     let keyring = TestKeyring::default();
-    keyring::set_default_credential_builder(Box::new(keyring.clone()));
+    keyring_core::set_default_store(Arc::new(keyring.clone()));
     let issuer = "https://idp.example";
     let assertion = format!(
         "{}.{}.signature",
@@ -56,7 +56,7 @@ async fn failed_persistence_fences_old_snapshots_but_allows_fresh_pins() -> Resu
             .values()
             .next()
             .expect("credential")
-            .set_error(keyring::Error::PlatformFailure(Box::new(
+            .set_error(keyring_core::Error::PlatformFailure(Box::new(
                 std::io::Error::other("injected persistence failure"),
             )));
         let result = match operation {
@@ -99,7 +99,7 @@ async fn logout_invalidates_pending_login_across_processes() -> Result<()> {
     let home = PathBuf::from(std::env::var("CODEX_HOME")?);
     let keyring = FileKeyring(home.join("test-keyring"));
     fs::create_dir_all(&keyring.0)?;
-    keyring::set_default_credential_builder(Box::new(keyring));
+    keyring_core::set_default_store(Arc::new(keyring));
     if let Ok(issuer) = std::env::var(LOGOUT_ISSUER) {
         if std::env::var_os(REPLACE_CREDENTIAL).is_some() {
             crate::save_oauth_tokens(
@@ -379,15 +379,25 @@ fn stored(issuer: &str) -> Result<Option<StoredOAuthTokens>> {
 struct FileKeyring(PathBuf);
 struct FileCredential(PathBuf);
 
-impl CredentialBuilderApi for FileKeyring {
+impl CredentialStoreApi for FileKeyring {
+    fn vendor(&self) -> String {
+        "codex test file keyring".into()
+    }
+
+    fn id(&self) -> String {
+        self.0.display().to_string()
+    }
+
     fn build(
         &self,
-        _target: Option<&str>,
         _service: &str,
         user: &str,
-    ) -> keyring::Result<Box<Credential>> {
-        let name = format!("{:x}", Sha256::digest(user.as_bytes()));
-        Ok(Box::new(FileCredential(self.0.join(name))))
+        _modifiers: Option<&HashMap<&str, &str>>,
+    ) -> keyring_core::Result<keyring_core::Entry> {
+        let name = hex::encode(Sha256::digest(user.as_bytes()));
+        Ok(keyring_core::Entry::new_with_credential(Arc::new(
+            FileCredential(self.0.join(name)),
+        )))
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -396,16 +406,24 @@ impl CredentialBuilderApi for FileKeyring {
 }
 
 impl CredentialApi for FileCredential {
-    fn set_secret(&self, secret: &[u8]) -> keyring::Result<()> {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
         fs::write(&self.0, secret).map_err(keyring_error)
     }
 
-    fn get_secret(&self) -> keyring::Result<Vec<u8>> {
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
         fs::read(&self.0).map_err(keyring_error)
     }
 
-    fn delete_credential(&self) -> keyring::Result<()> {
+    fn delete_credential(&self) -> keyring_core::Result<()> {
         fs::remove_file(&self.0).map_err(keyring_error)
+    }
+
+    fn get_credential(&self) -> keyring_core::Result<Option<Arc<keyring_core::Credential>>> {
+        Ok(None)
+    }
+
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        None
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -413,10 +431,10 @@ impl CredentialApi for FileCredential {
     }
 }
 
-fn keyring_error(error: std::io::Error) -> keyring::Error {
+fn keyring_error(error: std::io::Error) -> keyring_core::Error {
     if error.kind() == std::io::ErrorKind::NotFound {
-        keyring::Error::NoEntry
+        keyring_core::Error::NoEntry
     } else {
-        keyring::Error::PlatformFailure(Box::new(error))
+        keyring_core::Error::PlatformFailure(Box::new(error))
     }
 }

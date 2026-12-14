@@ -372,6 +372,8 @@ impl ServerHandler for MutableToolsServer {
             ServerCapabilities::builder()
                 .enable_tools()
                 .enable_tool_list_changed()
+                // rmcp 3.11+ answers resources/list only when resources are advertised.
+                .enable_resources()
                 .build(),
         )
     }

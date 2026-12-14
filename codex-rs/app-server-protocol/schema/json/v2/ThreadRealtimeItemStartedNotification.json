@@ -40,7 +40,7 @@
           "properties": {
             "index": {
               "format": "uint32",
-              "minimum": 0.0,
+              "minimum": 0,
               "type": "integer"
             },
             "type": {
@@ -52,8 +52,8 @@
             }
           },
           "required": [
-            "index",
-            "type"
+            "type",
+            "index"
           ],
           "title": "InlineVisualizationThreadRealtimeBemItemPresentation",
           "type": "object"
@@ -96,22 +96,22 @@
             }
           },
           "required": [
+            "type",
             "role",
-            "text",
-            "type"
+            "text"
           ],
           "title": "TranscriptSegmentThreadRealtimeItem",
           "type": "object"
         },
         {
           "properties": {
-            "item_id": {
+            "itemId": {
               "type": "string"
             },
             "presentation": {
               "$ref": "#/definitions/ThreadRealtimeBemItemPresentation"
             },
-            "turn_id": {
+            "turnId": {
               "type": "string"
             },
             "type": {
@@ -123,10 +123,10 @@
             }
           },
           "required": [
-            "item_id",
-            "presentation",
-            "turn_id",
-            "type"
+            "type",
+            "turnId",
+            "itemId",
+            "presentation"
           ],
           "title": "BemItemPromotedThreadRealtimeItem",
           "type": "object"
@@ -145,8 +145,8 @@
             }
           },
           "required": [
-            "outcome",
-            "type"
+            "type",
+            "outcome"
           ],
           "title": "RealtimeSessionClosedThreadRealtimeItem",
           "type": "object"
@@ -191,8 +191,8 @@
     }
   },
   "required": [
-    "item",
-    "threadId"
+    "threadId",
+    "item"
   ],
   "title": "ThreadRealtimeItemStartedNotification",
   "type": "object"

@@ -3,7 +3,7 @@
 
 use super::*;
 use codex_keyring_store::tests::MockKeyringStore;
-use keyring::Error as KeyringError;
+use keyring_core::Error as KeyringError;
 use pretty_assertions::assert_eq;
 
 #[test]
@@ -130,10 +130,12 @@ fn saves_cache_committed_contents_and_preserve_them_after_a_failed_commit() -> R
         );
 
         // The first read after a save, including through a clone, needs no decryption.
+        let cloned_backend = backend.clone();
         assert_eq!(
-            backend.clone().get(&scope, &name)?,
+            cloned_backend.get(&scope, &name)?,
             Some("committed".to_string())
         );
+        drop(cloned_backend);
         assert!(Arc::ptr_eq(
             &committed,
             &backend

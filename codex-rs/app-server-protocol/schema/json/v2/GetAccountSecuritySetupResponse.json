@@ -36,15 +36,15 @@
       },
       "required": [
         "accountId",
-        "action",
-        "description",
+        "userId",
         "title",
-        "userId"
+        "description",
+        "action"
       ],
       "type": "object"
     }
   },
-  "description": "Optional security reminder bound to the account that fetched it. Unavailable or ineligible accounts return no notice; this read never changes account security.",
+  "description": "Optional security reminder bound to the account that fetched it. Unavailable or\nineligible accounts return no notice; this read never changes account security.",
   "properties": {
     "notice": {
       "anyOf": [

@@ -32,6 +32,14 @@ pub struct CapSids {
     pub writable_root_by_path: HashMap<String, String>,
 }
 
+/// Restricting SID the legacy workspace-write token reads through.
+///
+/// It is fixed rather than per Codex home so read grants are made once per
+/// root, not once per home. An ACE for it grants nothing on its own: a token
+/// carries it only as a restricting SID, and the normal access check against
+/// the token's user and groups must still pass.
+pub const LEGACY_READ_SID: &str = "S-1-5-21-3916523590-2470593517-1795410062-4096";
+
 pub fn cap_sid_file(codex_home: &Path) -> PathBuf {
     codex_home.join("cap_sid")
 }

@@ -8,7 +8,7 @@ export type McpResourceReadParams = {
 /**
  * Additional MCP request metadata. Account and turn routing keys are reserved.
  */
-_meta?: { [key in string]?: JsonValue } | null, threadId?: string | null,
+_meta?: { [key in string]: JsonValue } | null, threadId?: string | null,
 /**
  * Originating MCP tool call used to select the resource's app.
  */

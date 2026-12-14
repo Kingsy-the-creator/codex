@@ -18,8 +18,8 @@
         }
       },
       "required": [
-        "kind",
-        "value"
+        "value",
+        "kind"
       ],
       "type": "object"
     },
@@ -34,18 +34,18 @@
       "properties": {
         "end": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         },
         "start": {
           "format": "uint",
-          "minimum": 0.0,
+          "minimum": 0,
           "type": "integer"
         }
       },
       "required": [
-        "end",
-        "start"
+        "start",
+        "end"
       ],
       "type": "object"
     },
@@ -105,8 +105,8 @@
             }
           },
           "required": [
-            "text",
-            "type"
+            "type",
+            "text"
           ],
           "title": "TextUserInput",
           "type": "object"
@@ -189,8 +189,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalImageUserInput",
           "type": "object"
@@ -251,8 +251,8 @@
             }
           },
           "required": [
-            "path",
-            "type"
+            "type",
+            "path"
           ],
           "title": "LocalAudioUserInput",
           "type": "object"
@@ -274,9 +274,9 @@
             }
           },
           "required": [
+            "type",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "SkillUserInput",
           "type": "object"
@@ -298,9 +298,9 @@
             }
           },
           "required": [
+            "type",
             "name",
-            "path",
-            "type"
+            "path"
           ],
           "title": "MentionUserInput",
           "type": "object"
@@ -316,7 +316,7 @@
       ]
     },
     "expectedTurnId": {
-      "description": "Required active turn id precondition. The request fails when it does not match the currently active turn.",
+      "description": "Required active turn id precondition. The request fails when it does not\nmatch the currently active turn.",
       "type": "string"
     },
     "input": {
@@ -330,9 +330,9 @@
     }
   },
   "required": [
-    "expectedTurnId",
+    "threadId",
     "input",
-    "threadId"
+    "expectedTurnId"
   ],
   "title": "TurnSteerParams",
   "type": "object"

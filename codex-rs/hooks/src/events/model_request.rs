@@ -30,20 +30,13 @@ pub enum ModelRequestHookEvent {
 }
 
 // Hook schemas otherwise omit null from Option fields, but usage is always present on post.
-fn token_usage_schema(
-    generator: &mut schemars::r#gen::SchemaGenerator,
-) -> schemars::schema::Schema {
-    schemars::schema::SchemaObject {
-        subschemas: Some(Box::new(schemars::schema::SubschemaValidation {
-            any_of: Some(vec![
-                generator.subschema_for::<TokenUsage>(),
-                generator.subschema_for::<()>(),
-            ]),
-            ..Default::default()
-        })),
-        ..Default::default()
-    }
-    .into()
+fn token_usage_schema(generator: &mut schemars::SchemaGenerator) -> schemars::Schema {
+    schemars::json_schema!({
+        "anyOf": [
+            generator.subschema_for::<TokenUsage>(),
+            generator.subschema_for::<()>(),
+        ],
+    })
 }
 
 #[derive(Clone, Copy, Debug, Serialize, JsonSchema)]

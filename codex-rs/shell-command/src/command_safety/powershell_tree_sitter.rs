@@ -93,7 +93,10 @@ fn collect_command_nodes<'tree>(root: Node<'tree>, commands: &mut Vec<Node<'tree
             continue;
         }
         for child_index in (0..node.named_child_count()).rev() {
-            if let Some(child) = node.named_child(child_index) {
+            if let Some(child) = u32::try_from(child_index)
+                .ok()
+                .and_then(|child_index| node.named_child(child_index))
+            {
                 stack.push(child);
             }
         }

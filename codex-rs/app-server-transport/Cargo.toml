@@ -37,6 +37,7 @@ codex-utils-rustls-provider = { workspace = true }
 codex-websocket-auth = { workspace = true }
 futures = { workspace = true }
 gethostname = { workspace = true }
+hex = { workspace = true }
 httpdate = { workspace = true }
 owo-colors = { workspace = true, features = ["supports-colors"] }
 rand = { workspace = true }
