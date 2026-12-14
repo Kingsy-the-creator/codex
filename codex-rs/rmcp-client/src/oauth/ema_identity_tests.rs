@@ -266,7 +266,7 @@ async fn keyring_failure_does_not_reuse_the_pinned_refresh_token() -> Result<()>
     let keyring = MockKeyringStore::default();
     keyring.set_error(
         &key,
-        keyring::Error::Invalid("backend".into(), "unavailable".into()),
+        keyring_core::Error::Invalid("backend".into(), "unavailable".into()),
     );
     let error = snapshot
         .load_ema_credentials(&keyring)
@@ -295,16 +295,18 @@ async fn enterprise_credential_errors_and_keyring_traces_hide_account_key() -> R
         "enterprise keyring privacy test capture enabled"
     ));
 
-    keyring
-        .0
-        .set_error(&key, keyring::Error::Invalid("account".into(), key.clone()));
+    keyring.0.set_error(
+        &key,
+        keyring_core::Error::Invalid("account".into(), key.clone()),
+    );
     let error = snapshot
         .load_ema_credentials(&keyring)
         .expect_err("backend read must fail");
     assert!(!format!("{error} {error:?} {error:#}").contains(sentinel));
-    keyring
-        .0
-        .set_error(&key, keyring::Error::Invalid("account".into(), key.clone()));
+    keyring.0.set_error(
+        &key,
+        keyring_core::Error::Invalid("account".into(), key.clone()),
+    );
     let error = snapshot
         .clone()
         .pin_ema_credentials_in(&keyring)
@@ -328,9 +330,10 @@ async fn enterprise_credential_errors_and_keyring_traces_hide_account_key() -> R
     assert!(!format!("{removed} {removed:?} {removed:#}").contains(sentinel));
     store.save(&keyring, &tokens.server_name, &tokens)?;
     let pinned = snapshot.clone().pin_ema_credentials_in(&keyring).await?;
-    keyring
-        .0
-        .set_error(&key, keyring::Error::Invalid("account".into(), key.clone()));
+    keyring.0.set_error(
+        &key,
+        keyring_core::Error::Invalid("account".into(), key.clone()),
+    );
     let error = pinned
         .invalidate_ema_credentials_if_current_in(&keyring, std::future::ready(true))
         .await

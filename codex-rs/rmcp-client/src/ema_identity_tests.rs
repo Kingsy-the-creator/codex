@@ -223,7 +223,7 @@ impl KeyringStore for GatedKeyringStore {
         match outcome {
             ReadOutcome::Stored => self.inner.load(service, account),
             ReadOutcome::BackendError => Err(CredentialStoreError::new(
-                keyring::Error::PlatformFailure(Box::new(io::Error::new(
+                keyring_core::Error::PlatformFailure(Box::new(io::Error::new(
                     io::ErrorKind::PermissionDenied,
                     "credential backend unavailable",
                 ))),

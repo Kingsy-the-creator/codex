@@ -1,6 +1,7 @@
 mod streamable_http_test_support;
 
 use std::any::Any;
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::PoisonError;
@@ -25,10 +26,9 @@ use codex_rmcp_client::WrappedOAuthTokenResponse;
 use codex_rmcp_client::save_oauth_tokens;
 use codex_rmcp_client::stored_oauth_credential_snapshot;
 use futures::future::BoxFuture;
-use keyring::credential::Credential;
-use keyring::credential::CredentialApi;
-use keyring::credential::CredentialBuilderApi;
-use keyring::credential::CredentialPersistence;
+use keyring_core::api::CredentialApi;
+use keyring_core::api::CredentialStoreApi;
+use keyring_core::CredentialPersistence;
 use oauth2::AccessToken;
 use oauth2::basic::BasicTokenType;
 use pretty_assertions::assert_eq;
@@ -120,7 +120,7 @@ struct TestCredential {
 }
 
 impl CredentialApi for TestCredential {
-    fn set_secret(&self, secret: &[u8]) -> keyring::Result<()> {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
         *self
             .state
             .secret
@@ -129,9 +129,9 @@ impl CredentialApi for TestCredential {
         Ok(())
     }
 
-    fn get_secret(&self) -> keyring::Result<Vec<u8>> {
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
         if self.state.fail_reads.load(Ordering::SeqCst) {
-            return Err(keyring::Error::Invalid(
+            return Err(keyring_core::Error::Invalid(
                 "simulated keyring read failure".to_string(),
                 "load".to_string(),
             ));
@@ -142,17 +142,25 @@ impl CredentialApi for TestCredential {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone()
-            .ok_or(keyring::Error::NoEntry)
+            .ok_or(keyring_core::Error::NoEntry)
     }
 
-    fn delete_credential(&self) -> keyring::Result<()> {
+    fn delete_credential(&self) -> keyring_core::Result<()> {
         self.state
             .secret
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take()
             .map(|_| ())
-            .ok_or(keyring::Error::NoEntry)
+            .ok_or(keyring_core::Error::NoEntry)
+    }
+
+    fn get_credential(&self) -> keyring_core::Result<Option<Arc<keyring_core::Credential>>> {
+        Ok(None)
+    }
+
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        None
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -165,16 +173,26 @@ struct TestCredentialBuilder {
     state: Arc<TestKeyringState>,
 }
 
-impl CredentialBuilderApi for TestCredentialBuilder {
+impl CredentialStoreApi for TestCredentialBuilder {
+    fn vendor(&self) -> String {
+        "codex test keyring".to_string()
+    }
+
+    fn id(&self) -> String {
+        "streamable-http-oauth-store-pinning".to_string()
+    }
+
     fn build(
         &self,
-        _target: Option<&str>,
         _service: &str,
         _user: &str,
-    ) -> keyring::Result<Box<Credential>> {
-        Ok(Box::new(TestCredential {
-            state: Arc::clone(&self.state),
-        }))
+        _modifiers: Option<&HashMap<&str, &str>>,
+    ) -> keyring_core::Result<keyring_core::Entry> {
+        Ok(keyring_core::Entry::new_with_credential(Arc::new(
+            TestCredential {
+                state: Arc::clone(&self.state),
+            },
+        )))
     }
 
     fn as_any(&self) -> &dyn Any {
@@ -257,7 +275,7 @@ async fn auto_store_remains_pinned_across_session_recovery() -> anyhow::Result<(
 #[ignore = "spawned by auto_store_remains_pinned_across_session_recovery"]
 async fn auto_store_remains_pinned_across_session_recovery_child() -> anyhow::Result<()> {
     let state = Arc::new(TestKeyringState::default());
-    keyring::set_default_credential_builder(Box::new(TestCredentialBuilder {
+    keyring_core::set_default_store(Arc::new(TestCredentialBuilder {
         state: Arc::clone(&state),
     }));
 

@@ -2,6 +2,7 @@
 
 use super::*;
 use std::any::Any;
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::Mutex;
@@ -33,11 +34,11 @@ use codex_protocol::protocol::SessionSource;
 use codex_rmcp_client::stored_oauth_credentials;
 use core_test_support::responses;
 use core_test_support::skip_if_no_network;
-use keyring::credential::Credential;
-use keyring::credential::CredentialApi;
-use keyring::credential::CredentialBuilderApi;
-use keyring::credential::CredentialPersistence;
-use keyring::mock::MockCredential;
+use keyring_core::CredentialPersistence;
+use keyring_core::api::CredentialApi;
+use keyring_core::api::CredentialStoreApi;
+use keyring_core::mock::Cred as MockCredential;
+use keyring_core::mock::CredData;
 use pretty_assertions::assert_eq;
 use serde_json::Value;
 use test_case::test_case;
@@ -207,7 +208,7 @@ async fn enterprise_login_attempt_lifecycle() -> Result<()> {
 
     let keyring = TestKeyring::default();
     let account_read = Arc::clone(&keyring.account_read);
-    keyring::set_default_credential_builder(Box::new(keyring));
+    keyring_core::set_default_store(Arc::new(keyring));
     let server = MockServer::builder().start().await;
     let idp_server = MockServer::start().await;
     app_test_support::mount_workspace_routing(&server).await;
@@ -1532,10 +1533,10 @@ struct TestKeyring {
 struct TestCredential(Arc<MockCredential>, Option<AccountReadGate>);
 
 impl CredentialApi for TestCredential {
-    fn set_secret(&self, secret: &[u8]) -> keyring::Result<()> {
+    fn set_secret(&self, secret: &[u8]) -> keyring_core::Result<()> {
         self.0.set_secret(secret)
     }
-    fn get_secret(&self) -> keyring::Result<Vec<u8>> {
+    fn get_secret(&self) -> keyring_core::Result<Vec<u8>> {
         let pending = self
             .1
             .as_ref()
@@ -1546,31 +1547,50 @@ impl CredentialApi for TestCredential {
         }
         self.0.get_secret()
     }
-    fn delete_credential(&self) -> keyring::Result<()> {
+    fn delete_credential(&self) -> keyring_core::Result<()> {
         self.0.delete_credential()
+    }
+    fn get_credential(&self) -> keyring_core::Result<Option<Arc<keyring_core::Credential>>> {
+        Ok(None)
+    }
+    fn get_specifiers(&self) -> Option<(String, String)> {
+        None
     }
     fn as_any(&self) -> &dyn Any {
         self
     }
 }
 
-impl CredentialBuilderApi for TestKeyring {
+impl CredentialStoreApi for TestKeyring {
+    fn vendor(&self) -> String {
+        "codex test keyring".into()
+    }
+    fn id(&self) -> String {
+        "account-enterprise".into()
+    }
     fn build(
         &self,
-        _target: Option<&str>,
         service: &str,
         user: &str,
-    ) -> keyring::Result<Box<Credential>> {
+        _modifiers: Option<&HashMap<&str, &str>>,
+    ) -> keyring_core::Result<keyring_core::Entry> {
         let credential = self
             .credentials
             .lock()
             .expect("mock keyring")
             .entry((service.into(), user.into()))
-            .or_default()
+            .or_insert_with(|| {
+                Arc::new(MockCredential {
+                    specifiers: (service.into(), user.into()),
+                    inner: Mutex::new(RefCell::new(CredData::default())),
+                })
+            })
             .clone();
-        Ok(Box::new(TestCredential(
-            credential,
-            (service == "Codex Auth").then(|| Arc::clone(&self.account_read)),
+        Ok(keyring_core::Entry::new_with_credential(Arc::new(
+            TestCredential(
+                credential,
+                (service == "Codex Auth").then(|| Arc::clone(&self.account_read)),
+            ),
         )))
     }
     fn as_any(&self) -> &dyn Any {
@@ -1622,7 +1642,7 @@ async fn enterprise_login_setup_is_cancelled_by_account_changes() -> Result<()> 
         return Ok(());
     }
 
-    keyring::set_default_credential_builder(Box::<TestKeyring>::default());
+    keyring_core::set_default_store(Arc::new(TestKeyring::default()));
     for (account_method, account_params) in [
         ("account/logout", json!({})),
         (

@@ -11,7 +11,7 @@ use codex_http_client::HttpClientFactory;
 use codex_http_client::OutboundProxyPolicy;
 use codex_keyring_store::DefaultKeyringStore;
 use http::HeaderMap;
-use keyring::Error as KeyringError;
+use keyring_core::Error as KeyringError;
 use oauth2::AccessToken;
 use oauth2::RefreshToken;
 use oauth2::TokenResponse;

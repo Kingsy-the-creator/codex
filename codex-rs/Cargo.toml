@@ -429,7 +429,7 @@ inventory = "0.3.19"
 itertools = "0.15.0"
 jsonptr = { version = "0.8.2", default-features = false }
 jsonwebtoken = { version = "12.0.0", features = ["aws_lc_rs"] }
-keyring = { version = "3.6", default-features = false }
+keyring-core = "1.1.0"
 landlock = "0.4.4"
 lazy_static = "1"
 libc = "0.2.182"

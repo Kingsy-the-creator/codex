@@ -56,7 +56,7 @@ codex-utils-cargo-bin = { workspace = true }
 opentelemetry_sdk = { workspace = true, features = ["testing"] }
 core_test_support = { workspace = true }
 jsonwebtoken = { workspace = true }
-keyring = { workspace = true }
+keyring-core = { workspace = true }
 pretty_assertions = { workspace = true }
 regex-lite = { workspace = true }
 serial_test = { workspace = true }
